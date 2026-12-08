@@ -1,0 +1,77 @@
+# Paper Snap
+
+自動摘要 AI 論文的系統：每天從 arXiv 抓論文，讓 Claude 讀 PDF 全文，把重點整理成結構化筆記寫進資料庫，前端可以瀏覽。
+
+- **每日最新**：每天抓 arXiv 上 cs.AI / cs.LG / cs.CL / cs.CV 最新提交、還沒摘要過的一篇。
+- **365 篇經典**：`backend/app/data/classic_papers.json` 收錄 365 篇 2012–2025 的經典 AI 論文（依年份排序），每天依序讀一篇。
+  清單只存標題，執行時才用標題在 arXiv 找到對應論文。
+- **前端**：論文清單（篩選、搜尋、分頁）、摘要內容、經典清單進度、手動執行 job 與執行紀錄。
+
+技術：FastAPI + SQLAlchemy（預設 SQLite）+ APScheduler（後端）、React 19 + TypeScript + Vite（前端）、Claude API（摘要）。
+
+## 快速開始
+
+需要 [uv](https://docs.astral.sh/uv/) 與 Node.js。
+
+```bash
+# 後端
+cd backend
+cp .env.example .env          # 預設 SUMMARIZER=mock，不需要金鑰就能跑
+uv sync
+uv run uvicorn app.main:app --reload --port 8000
+
+# 前端（另開終端機）
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173，/api 會轉到 :8000
+```
+
+### 改用 Claude 產生真正的摘要
+
+1. 登入：`ant auth login`（或在 `backend/.env` 設 `ANTHROPIC_API_KEY`）
+2. `backend/.env` 設 `SUMMARIZER=anthropic`
+3. 重啟後端，到前端「排程」頁按「立即執行」測試
+
+預設模型 `claude-opus-5-5`，effort `medium`，並開啟 server-side refusal fallback（`ANTHROPIC_ENABLE_FALLBACK`）。
+PDF 以 document block 直接交給 Claude 讀；PDF 超過 `MAX_PDF_BYTES` 或下載失敗時改用 abstract，前端會標示。
+
+## 排程
+
+後端啟動時會一併啟動 APScheduler（`SCHEDULER_ENABLED=true`），時間用 crontab 語法設定：
+
+| 設定 | 預設 | 說明 |
+|---|---|---|
+| `LATEST_JOB_CRON` | `0 9 * * *` | 每日最新論文 |
+| `CLASSIC_JOB_CRON` | `30 9 * * *` | 365 經典 |
+| `SCHEDULER_TIMEZONE` | `Asia/Taipei` | |
+
+每個 job 一天只會成功執行一次（重複觸發會 skip）；前端或 API 的「立即執行」會強制執行。
+經典論文摘要失敗會重試，連續 3 次失敗標記為 `failed`；arXiv 找不到標記為 `not_found`。這兩種都可以在前端按「重試」放回佇列。
+
+若要用多個 worker 跑 API，請設 `SCHEDULER_ENABLED=false`，改用系統排程（cron / Windows 工作排程器）呼叫：
+
+```bash
+cd backend
+uv run python -m app.cli latest
+uv run python -m app.cli classic
+```
+
+## API
+
+| Method | Path | 說明 |
+|---|---|---|
+| GET | `/api/papers?source=latest\|classic&q=&page=&page_size=` | 論文清單 |
+| GET | `/api/papers/{id}` | 論文與摘要 |
+| GET | `/api/classics` | 365 經典清單與進度 |
+| POST | `/api/classics/{position}/retry` | 把失敗的經典論文放回佇列 |
+| POST | `/api/jobs/{latest\|classic}/run` | 立即執行 job |
+| GET | `/api/jobs/runs` | 執行紀錄 |
+
+互動文件：http://localhost:8000/docs
+
+## 開發
+
+```bash
+cd backend && uv run pytest && uv run ruff check .
+cd frontend && npm run build
+```

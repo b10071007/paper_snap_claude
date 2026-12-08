@@ -1,0 +1,46 @@
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+
+class Settings(BaseSettings):
+    """App settings, read from environment variables and backend/.env."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_name: str = "Paper Snap API"
+    cors_origins: list[str] = ["http://localhost:5173"]
+    # SQLAlchemy URL. SQLite by default (relative to backend/); Postgres etc. also work.
+    database_url: str = "sqlite:///data/paper_snap.db"
+
+    # Summarizer: "anthropic" (Claude) or "mock" (no API key, for dev/tests).
+    summarizer: str = "mock"
+    summary_language: str = "繁體中文"
+
+    # Read from backend/.env too (pydantic-settings does not export .env to os.environ,
+    # so the SDK would not see it otherwise). Unset: the SDK falls back to its own lookup.
+    anthropic_api_key: SecretStr | None = None
+    anthropic_model: str = "claude-opus-5-5"
+    anthropic_effort: Effort = "medium"
+    anthropic_max_tokens: int = 16000
+    anthropic_enable_fallback: bool = True
+
+    # arXiv
+    arxiv_categories: list[str] = ["cs.AI", "cs.LG", "cs.CL", "cs.CV"]
+    # PDFs larger than this are summarized from the abstract only (API limit is 32 MB/request).
+    max_pdf_bytes: int = 25 * 1024 * 1024
+
+    # Scheduler (cron, in scheduler_timezone). Disable when running several API workers.
+    scheduler_enabled: bool = True
+    scheduler_timezone: str = "Asia/Taipei"
+    latest_job_cron: str = "0 9 * * *"
+    classic_job_cron: str = "30 9 * * *"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -1,0 +1,202 @@
+"""The two daily jobs. Each run summarizes at most one paper and records a JobRun."""
+
+import json
+import logging
+from datetime import UTC, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings, get_settings
+from app.models import ClassicPaper, JobRun, Paper
+from app.services import arxiv_client
+from app.services.arxiv_client import ArxivPaper
+from app.services.summarizer import Summarizer, SummarizerError, get_summarizer
+
+logger = logging.getLogger(__name__)
+
+CLASSICS_PATH = Path(__file__).parent / "data" / "classic_papers.json"
+MAX_CLASSIC_ATTEMPTS = 3
+
+
+class JobError(Exception):
+    pass
+
+
+# ---------- seeding ----------
+
+
+def seed_classics(session: Session, path: Path = CLASSICS_PATH) -> int:
+    """Insert reading-list entries whose position is not in the DB yet. Returns rows added."""
+    entries = json.loads(path.read_text(encoding="utf-8"))
+    existing = set(session.scalars(select(ClassicPaper.position)))
+    added = 0
+    for e in entries:
+        if e["position"] in existing:
+            continue
+        session.add(
+            ClassicPaper(
+                position=e["position"],
+                title=e["title"],
+                year=e["year"],
+                topic=e["topic"],
+                arxiv_id=e.get("arxiv_id"),
+            )
+        )
+        added += 1
+    session.commit()
+    return added
+
+
+# ---------- shared ----------
+
+
+def _ran_today(session: Session, job: str, tz: str) -> bool:
+    zone = ZoneInfo(tz)
+    start_local = datetime.now(zone).replace(hour=0, minute=0, second=0, microsecond=0)
+    start_utc = start_local.astimezone(UTC)
+    count = session.scalar(
+        select(func.count())
+        .select_from(JobRun)
+        .where(JobRun.job == job, JobRun.status == "success", JobRun.started_at >= start_utc)
+    )
+    return bool(count)
+
+
+def _summarize_and_store(
+    session: Session,
+    paper: ArxivPaper,
+    source: str,
+    summarizer: Summarizer,
+    settings: Settings,
+) -> Paper:
+    pdf = arxiv_client.download_pdf(paper.pdf_url, settings.max_pdf_bytes)
+    summary = summarizer.summarize(paper, pdf)
+    row = Paper(
+        arxiv_id=paper.arxiv_id,
+        title=paper.title,
+        authors=paper.authors,
+        abstract=paper.abstract,
+        categories=paper.categories,
+        published_at=paper.published_at,
+        abs_url=paper.abs_url,
+        pdf_url=paper.pdf_url,
+        source=source,
+        summary=summary.model_dump(),
+        content_source="pdf" if pdf else "abstract",
+        summarizer_model=summarizer.model_name,
+    )
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _run(session: Session, job: str, force: bool, settings: Settings, body) -> JobRun:
+    run = JobRun(job=job, status="running", started_at=datetime.now(UTC))
+    if not force and _ran_today(session, job, settings.scheduler_timezone):
+        run.status, run.message = "skipped", "今天已經執行過"
+        run.finished_at = datetime.now(UTC)
+        session.add(run)
+        session.commit()
+        return run
+    try:
+        paper, message = body()
+        run.status = "success" if paper else "skipped"
+        run.paper_id = paper.id if paper else None
+        run.message = message
+    except (SummarizerError, JobError) as e:
+        session.rollback()
+        run.status, run.message = "failed", str(e)
+    except Exception as e:  # network errors from arxiv etc.
+        logger.exception("Job %s failed", job)
+        session.rollback()
+        run.status, run.message = "failed", f"{type(e).__name__}: {e}"
+    run.finished_at = datetime.now(UTC)
+    session.add(run)
+    session.commit()
+    logger.info("Job %s: %s %s", job, run.status, run.message)
+    return run
+
+
+# ---------- job 1: newest AI paper ----------
+
+
+def run_latest_job(
+    session: Session,
+    summarizer: Summarizer | None = None,
+    settings: Settings | None = None,
+    force: bool = False,
+) -> JobRun:
+    settings = settings or get_settings()
+
+    def body() -> tuple[Paper | None, str]:
+        known = set(session.scalars(select(Paper.arxiv_id)))
+        for candidate in arxiv_client.iter_latest(settings.arxiv_categories):
+            if candidate.arxiv_id in known:
+                continue
+            row = _summarize_and_store(
+                session, candidate, "latest", summarizer or get_summarizer(settings), settings
+            )
+            return row, f"{candidate.arxiv_id} {candidate.title}"
+        return None, "最新論文都已經摘要過了"
+
+    return _run(session, "latest", force, settings, body)
+
+
+# ---------- job 2: the 365 classics, one per day ----------
+
+
+def run_classic_job(
+    session: Session,
+    summarizer: Summarizer | None = None,
+    settings: Settings | None = None,
+    force: bool = False,
+) -> JobRun:
+    settings = settings or get_settings()
+
+    def body() -> tuple[Paper | None, str]:
+        entry = session.scalars(
+            select(ClassicPaper)
+            .where(ClassicPaper.status == "pending")
+            .order_by(ClassicPaper.position)
+            .limit(1)
+        ).first()
+        if entry is None:
+            return None, "365 篇經典論文都已處理完"
+
+        label = f"#{entry.position} {entry.title}"
+        found = (
+            arxiv_client.get_by_id(entry.arxiv_id)
+            if entry.arxiv_id
+            else arxiv_client.find_by_title(entry.title)
+        )
+        if found is None:
+            entry.status, entry.error = "not_found", "arXiv 上找不到這篇"
+            entry.processed_at = datetime.now(UTC)
+            session.commit()
+            raise JobError(f"{label}：arXiv 上找不到，已略過")
+        entry.arxiv_id = found.arxiv_id
+
+        existing = session.scalars(select(Paper).where(Paper.arxiv_id == found.arxiv_id)).first()
+        try:
+            row = existing or _summarize_and_store(
+                session, found, "classic", summarizer or get_summarizer(settings), settings
+            )
+        except SummarizerError as e:
+            session.rollback()
+            entry.arxiv_id = found.arxiv_id
+            entry.attempts += 1
+            entry.error = str(e)
+            if entry.attempts >= MAX_CLASSIC_ATTEMPTS:
+                entry.status = "failed"
+                entry.processed_at = datetime.now(UTC)
+            session.commit()
+            raise JobError(f"{label}：{e}（第 {entry.attempts} 次失敗）") from e
+
+        entry.status, entry.error, entry.paper_id = "done", None, row.id
+        entry.processed_at = datetime.now(UTC)
+        return row, label
+
+    return _run(session, "classic", force, settings, body)

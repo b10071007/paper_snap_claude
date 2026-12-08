@@ -1,0 +1,2192 @@
+[
+ {
+  "position": 1,
+  "year": 2012,
+  "topic": "Deep Learning",
+  "title": "Improving neural networks by preventing co-adaptation of feature detectors"
+ },
+ {
+  "position": 2,
+  "year": 2013,
+  "topic": "NLP",
+  "title": "Efficient Estimation of Word Representations in Vector Space"
+ },
+ {
+  "position": 3,
+  "year": 2013,
+  "topic": "NLP",
+  "title": "Distributed Representations of Words and Phrases and their Compositionality"
+ },
+ {
+  "position": 4,
+  "year": 2013,
+  "topic": "Reinforcement Learning",
+  "title": "Playing Atari with Deep Reinforcement Learning"
+ },
+ {
+  "position": 5,
+  "year": 2013,
+  "topic": "Generative Models",
+  "title": "Auto-Encoding Variational Bayes"
+ },
+ {
+  "position": 6,
+  "year": 2013,
+  "topic": "Computer Vision",
+  "title": "Visualizing and Understanding Convolutional Networks"
+ },
+ {
+  "position": 7,
+  "year": 2013,
+  "topic": "Computer Vision",
+  "title": "Rich feature hierarchies for accurate object detection and semantic segmentation"
+ },
+ {
+  "position": 8,
+  "year": 2013,
+  "topic": "Robustness",
+  "title": "Intriguing properties of neural networks"
+ },
+ {
+  "position": 9,
+  "year": 2014,
+  "topic": "Generative Models",
+  "title": "Generative Adversarial Networks"
+ },
+ {
+  "position": 10,
+  "year": 2014,
+  "topic": "Optimization",
+  "title": "Adam: A Method for Stochastic Optimization"
+ },
+ {
+  "position": 11,
+  "year": 2014,
+  "topic": "Computer Vision",
+  "title": "Very Deep Convolutional Networks for Large-Scale Image Recognition"
+ },
+ {
+  "position": 12,
+  "year": 2014,
+  "topic": "Computer Vision",
+  "title": "Going Deeper with Convolutions"
+ },
+ {
+  "position": 13,
+  "year": 2014,
+  "topic": "Computer Vision",
+  "title": "Fully Convolutional Networks for Semantic Segmentation"
+ },
+ {
+  "position": 14,
+  "year": 2014,
+  "topic": "Computer Vision",
+  "title": "Two-Stream Convolutional Networks for Action Recognition in Videos"
+ },
+ {
+  "position": 15,
+  "year": 2014,
+  "topic": "NLP",
+  "title": "Sequence to Sequence Learning with Neural Networks"
+ },
+ {
+  "position": 16,
+  "year": 2014,
+  "topic": "NLP",
+  "title": "Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation"
+ },
+ {
+  "position": 17,
+  "year": 2014,
+  "topic": "NLP",
+  "title": "Neural Machine Translation by Jointly Learning to Align and Translate"
+ },
+ {
+  "position": 18,
+  "year": 2014,
+  "topic": "Sequence Models",
+  "title": "Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling"
+ },
+ {
+  "position": 19,
+  "year": 2014,
+  "topic": "Sequence Models",
+  "title": "Neural Turing Machines"
+ },
+ {
+  "position": 20,
+  "year": 2014,
+  "topic": "Robustness",
+  "title": "Explaining and Harnessing Adversarial Examples"
+ },
+ {
+  "position": 21,
+  "year": 2014,
+  "topic": "Multimodal",
+  "title": "Show and Tell: A Neural Image Caption Generator"
+ },
+ {
+  "position": 22,
+  "year": 2015,
+  "topic": "Computer Vision",
+  "title": "Deep Residual Learning for Image Recognition"
+ },
+ {
+  "position": 23,
+  "year": 2015,
+  "topic": "Deep Learning",
+  "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift"
+ },
+ {
+  "position": 24,
+  "year": 2015,
+  "topic": "Deep Learning",
+  "title": "Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification"
+ },
+ {
+  "position": 25,
+  "year": 2015,
+  "topic": "Deep Learning",
+  "title": "Distilling the Knowledge in a Neural Network"
+ },
+ {
+  "position": 26,
+  "year": 2015,
+  "topic": "Efficient ML",
+  "title": "Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding"
+ },
+ {
+  "position": 27,
+  "year": 2015,
+  "topic": "Computer Vision",
+  "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation"
+ },
+ {
+  "position": 28,
+  "year": 2015,
+  "topic": "Computer Vision",
+  "title": "Fast R-CNN"
+ },
+ {
+  "position": 29,
+  "year": 2015,
+  "topic": "Computer Vision",
+  "title": "Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks"
+ },
+ {
+  "position": 30,
+  "year": 2015,
+  "topic": "Computer Vision",
+  "title": "You Only Look Once: Unified, Real-Time Object Detection"
+ },
+ {
+  "position": 31,
+  "year": 2015,
+  "topic": "Computer Vision",
+  "title": "Spatial Transformer Networks"
+ },
+ {
+  "position": 32,
+  "year": 2015,
+  "topic": "Computer Vision",
+  "title": "A Neural Algorithm of Artistic Style"
+ },
+ {
+  "position": 33,
+  "year": 2015,
+  "topic": "Generative Models",
+  "title": "Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks"
+ },
+ {
+  "position": 34,
+  "year": 2015,
+  "topic": "Generative Models",
+  "title": "Deep Unsupervised Learning using Nonequilibrium Thermodynamics"
+ },
+ {
+  "position": 35,
+  "year": 2015,
+  "topic": "NLP",
+  "title": "Neural Machine Translation of Rare Words with Subword Units"
+ },
+ {
+  "position": 36,
+  "year": 2015,
+  "topic": "Sequence Models",
+  "title": "End-To-End Memory Networks"
+ },
+ {
+  "position": 37,
+  "year": 2015,
+  "topic": "Multimodal",
+  "title": "Show, Attend and Tell: Neural Image Caption Generation with Visual Attention"
+ },
+ {
+  "position": 38,
+  "year": 2015,
+  "topic": "Speech",
+  "title": "Listen, Attend and Spell"
+ },
+ {
+  "position": 39,
+  "year": 2015,
+  "topic": "Reinforcement Learning",
+  "title": "Deep Reinforcement Learning with Double Q-learning"
+ },
+ {
+  "position": 40,
+  "year": 2015,
+  "topic": "Reinforcement Learning",
+  "title": "Trust Region Policy Optimization"
+ },
+ {
+  "position": 41,
+  "year": 2015,
+  "topic": "Reinforcement Learning",
+  "title": "Continuous control with deep reinforcement learning"
+ },
+ {
+  "position": 42,
+  "year": 2015,
+  "topic": "Uncertainty",
+  "title": "Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning"
+ },
+ {
+  "position": 43,
+  "year": 2015,
+  "topic": "Transfer Learning",
+  "title": "Domain-Adversarial Training of Neural Networks"
+ },
+ {
+  "position": 44,
+  "year": 2016,
+  "topic": "Computer Vision",
+  "title": "Identity Mappings in Deep Residual Networks"
+ },
+ {
+  "position": 45,
+  "year": 2016,
+  "topic": "Computer Vision",
+  "title": "Densely Connected Convolutional Networks"
+ },
+ {
+  "position": 46,
+  "year": 2016,
+  "topic": "Computer Vision",
+  "title": "Feature Pyramid Networks for Object Detection"
+ },
+ {
+  "position": 47,
+  "year": 2016,
+  "topic": "Computer Vision",
+  "title": "PointNet: Deep Learning on Point Sets for 3D Classification and Segmentation"
+ },
+ {
+  "position": 48,
+  "year": 2016,
+  "topic": "Computer Vision",
+  "title": "Perceptual Losses for Real-Time Style Transfer and Super-Resolution"
+ },
+ {
+  "position": 49,
+  "year": 2016,
+  "topic": "Interpretability",
+  "title": "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization"
+ },
+ {
+  "position": 50,
+  "year": 2016,
+  "topic": "Interpretability",
+  "title": "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier"
+ },
+ {
+  "position": 51,
+  "year": 2016,
+  "topic": "Deep Learning",
+  "title": "Layer Normalization"
+ },
+ {
+  "position": 52,
+  "year": 2016,
+  "topic": "Deep Learning",
+  "title": "Gaussian Error Linear Units (GELUs)"
+ },
+ {
+  "position": 53,
+  "year": 2016,
+  "topic": "Deep Learning",
+  "title": "Understanding deep learning requires rethinking generalization"
+ },
+ {
+  "position": 54,
+  "year": 2016,
+  "topic": "Optimization",
+  "title": "On Large-Batch Training for Deep Learning: Generalization Gap and Sharp Minima"
+ },
+ {
+  "position": 55,
+  "year": 2016,
+  "topic": "AutoML",
+  "title": "Neural Architecture Search with Reinforcement Learning"
+ },
+ {
+  "position": 56,
+  "year": 2016,
+  "topic": "Generative Models",
+  "title": "Improved Techniques for Training GANs"
+ },
+ {
+  "position": 57,
+  "year": 2016,
+  "topic": "Generative Models",
+  "title": "Image-to-Image Translation with Conditional Adversarial Networks"
+ },
+ {
+  "position": 58,
+  "year": 2016,
+  "topic": "Generative Models",
+  "title": "Pixel Recurrent Neural Networks"
+ },
+ {
+  "position": 59,
+  "year": 2016,
+  "topic": "Generative Models",
+  "title": "WaveNet: A Generative Model for Raw Audio"
+ },
+ {
+  "position": 60,
+  "year": 2016,
+  "topic": "Generative Models",
+  "title": "Density estimation using Real NVP"
+ },
+ {
+  "position": 61,
+  "year": 2016,
+  "topic": "NLP",
+  "title": "Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation"
+ },
+ {
+  "position": 62,
+  "year": 2016,
+  "topic": "NLP",
+  "title": "Enriching Word Vectors with Subword Information"
+ },
+ {
+  "position": 63,
+  "year": 2016,
+  "topic": "NLP",
+  "title": "SQuAD: 100,000+ Questions for Machine Comprehension of Text"
+ },
+ {
+  "position": 64,
+  "year": 2016,
+  "topic": "Reinforcement Learning",
+  "title": "Asynchronous Methods for Deep Reinforcement Learning"
+ },
+ {
+  "position": 65,
+  "year": 2016,
+  "topic": "Meta-Learning",
+  "title": "Matching Networks for One Shot Learning"
+ },
+ {
+  "position": 66,
+  "year": 2016,
+  "topic": "Graph Learning",
+  "title": "Semi-Supervised Classification with Graph Convolutional Networks"
+ },
+ {
+  "position": 67,
+  "year": 2016,
+  "topic": "Recommender Systems",
+  "title": "Wide & Deep Learning for Recommender Systems"
+ },
+ {
+  "position": 68,
+  "year": 2016,
+  "topic": "Machine Learning",
+  "title": "XGBoost: A Scalable Tree Boosting System"
+ },
+ {
+  "position": 69,
+  "year": 2016,
+  "topic": "Privacy",
+  "title": "Communication-Efficient Learning of Deep Networks from Decentralized Data"
+ },
+ {
+  "position": 70,
+  "year": 2016,
+  "topic": "Privacy",
+  "title": "Deep Learning with Differential Privacy"
+ },
+ {
+  "position": 71,
+  "year": 2016,
+  "topic": "Continual Learning",
+  "title": "Overcoming catastrophic forgetting in neural networks"
+ },
+ {
+  "position": 72,
+  "year": 2016,
+  "topic": "AI Safety",
+  "title": "Concrete Problems in AI Safety"
+ },
+ {
+  "position": 73,
+  "year": 2017,
+  "topic": "NLP",
+  "title": "Attention Is All You Need"
+ },
+ {
+  "position": 74,
+  "year": 2017,
+  "topic": "NLP",
+  "title": "Get To The Point: Summarization with Pointer-Generator Networks"
+ },
+ {
+  "position": 75,
+  "year": 2017,
+  "topic": "Deep Learning",
+  "title": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer"
+ },
+ {
+  "position": 76,
+  "year": 2017,
+  "topic": "Deep Learning",
+  "title": "Decoupled Weight Decay Regularization"
+ },
+ {
+  "position": 77,
+  "year": 2017,
+  "topic": "Deep Learning",
+  "title": "Mixed Precision Training"
+ },
+ {
+  "position": 78,
+  "year": 2017,
+  "topic": "Deep Learning",
+  "title": "Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour"
+ },
+ {
+  "position": 79,
+  "year": 2017,
+  "topic": "Deep Learning",
+  "title": "mixup: Beyond Empirical Risk Minimization"
+ },
+ {
+  "position": 80,
+  "year": 2017,
+  "topic": "Computer Vision",
+  "title": "Mask R-CNN"
+ },
+ {
+  "position": 81,
+  "year": 2017,
+  "topic": "Computer Vision",
+  "title": "Focal Loss for Dense Object Detection"
+ },
+ {
+  "position": 82,
+  "year": 2017,
+  "topic": "Computer Vision",
+  "title": "Squeeze-and-Excitation Networks"
+ },
+ {
+  "position": 83,
+  "year": 2017,
+  "topic": "Computer Vision",
+  "title": "MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications"
+ },
+ {
+  "position": 84,
+  "year": 2017,
+  "topic": "Computer Vision",
+  "title": "Non-local Neural Networks"
+ },
+ {
+  "position": 85,
+  "year": 2017,
+  "topic": "Robustness",
+  "title": "Towards Deep Learning Models Resistant to Adversarial Attacks"
+ },
+ {
+  "position": 86,
+  "year": 2017,
+  "topic": "Generative Models",
+  "title": "Wasserstein GAN"
+ },
+ {
+  "position": 87,
+  "year": 2017,
+  "topic": "Generative Models",
+  "title": "Progressive Growing of GANs for Improved Quality, Stability, and Variation"
+ },
+ {
+  "position": 88,
+  "year": 2017,
+  "topic": "Generative Models",
+  "title": "Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks"
+ },
+ {
+  "position": 89,
+  "year": 2017,
+  "topic": "Generative Models",
+  "title": "Neural Discrete Representation Learning"
+ },
+ {
+  "position": 90,
+  "year": 2017,
+  "topic": "Reinforcement Learning",
+  "title": "Proximal Policy Optimization Algorithms"
+ },
+ {
+  "position": 91,
+  "year": 2017,
+  "topic": "Reinforcement Learning",
+  "title": "Rainbow: Combining Improvements in Deep Reinforcement Learning"
+ },
+ {
+  "position": 92,
+  "year": 2017,
+  "topic": "Reinforcement Learning",
+  "title": "Hindsight Experience Replay"
+ },
+ {
+  "position": 93,
+  "year": 2017,
+  "topic": "Reinforcement Learning",
+  "title": "Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm"
+ },
+ {
+  "position": 94,
+  "year": 2017,
+  "topic": "Reinforcement Learning",
+  "title": "Curiosity-driven Exploration by Self-supervised Prediction"
+ },
+ {
+  "position": 95,
+  "year": 2017,
+  "topic": "Alignment",
+  "title": "Deep reinforcement learning from human preferences"
+ },
+ {
+  "position": 96,
+  "year": 2017,
+  "topic": "Meta-Learning",
+  "title": "Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks"
+ },
+ {
+  "position": 97,
+  "year": 2017,
+  "topic": "Graph Learning",
+  "title": "Graph Attention Networks"
+ },
+ {
+  "position": 98,
+  "year": 2017,
+  "topic": "Graph Learning",
+  "title": "Inductive Representation Learning on Large Graphs"
+ },
+ {
+  "position": 99,
+  "year": 2017,
+  "topic": "Interpretability",
+  "title": "A Unified Approach to Interpreting Model Predictions"
+ },
+ {
+  "position": 100,
+  "year": 2017,
+  "topic": "Interpretability",
+  "title": "Axiomatic Attribution for Deep Networks"
+ },
+ {
+  "position": 101,
+  "year": 2017,
+  "topic": "Uncertainty",
+  "title": "On Calibration of Modern Neural Networks"
+ },
+ {
+  "position": 102,
+  "year": 2017,
+  "topic": "Scientific ML",
+  "title": "Physics Informed Deep Learning (Part I): Data-driven Solutions of Nonlinear Partial Differential Equations"
+ },
+ {
+  "position": 103,
+  "year": 2018,
+  "topic": "NLP",
+  "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+ },
+ {
+  "position": 104,
+  "year": 2018,
+  "topic": "NLP",
+  "title": "Deep contextualized word representations"
+ },
+ {
+  "position": 105,
+  "year": 2018,
+  "topic": "NLP",
+  "title": "Universal Language Model Fine-tuning for Text Classification"
+ },
+ {
+  "position": 106,
+  "year": 2018,
+  "topic": "NLP",
+  "title": "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing"
+ },
+ {
+  "position": 107,
+  "year": 2018,
+  "topic": "Deep Learning",
+  "title": "The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks"
+ },
+ {
+  "position": 108,
+  "year": 2018,
+  "topic": "Deep Learning",
+  "title": "Neural Tangent Kernel: Convergence and Generalization in Neural Networks"
+ },
+ {
+  "position": 109,
+  "year": 2018,
+  "topic": "Deep Learning",
+  "title": "Neural Ordinary Differential Equations"
+ },
+ {
+  "position": 110,
+  "year": 2018,
+  "topic": "Computer Vision",
+  "title": "MobileNetV2: Inverted Residuals and Linear Bottlenecks"
+ },
+ {
+  "position": 111,
+  "year": 2018,
+  "topic": "Self-Supervised Learning",
+  "title": "Representation Learning with Contrastive Predictive Coding"
+ },
+ {
+  "position": 112,
+  "year": 2018,
+  "topic": "AutoML",
+  "title": "DARTS: Differentiable Architecture Search"
+ },
+ {
+  "position": 113,
+  "year": 2018,
+  "topic": "Generative Models",
+  "title": "A Style-Based Generator Architecture for Generative Adversarial Networks"
+ },
+ {
+  "position": 114,
+  "year": 2018,
+  "topic": "Generative Models",
+  "title": "Large Scale GAN Training for High Fidelity Natural Image Synthesis"
+ },
+ {
+  "position": 115,
+  "year": 2018,
+  "topic": "Generative Models",
+  "title": "Glow: Generative Flow with Invertible 1x1 Convolutions"
+ },
+ {
+  "position": 116,
+  "year": 2018,
+  "topic": "Reinforcement Learning",
+  "title": "Addressing Function Approximation Error in Actor-Critic Methods"
+ },
+ {
+  "position": 117,
+  "year": 2018,
+  "topic": "Reinforcement Learning",
+  "title": "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor"
+ },
+ {
+  "position": 118,
+  "year": 2018,
+  "topic": "Reinforcement Learning",
+  "title": "World Models"
+ },
+ {
+  "position": 119,
+  "year": 2018,
+  "topic": "Reinforcement Learning",
+  "title": "Exploration by Random Network Distillation"
+ },
+ {
+  "position": 120,
+  "year": 2018,
+  "topic": "Graph Learning",
+  "title": "How Powerful are Graph Neural Networks?"
+ },
+ {
+  "position": 121,
+  "year": 2018,
+  "topic": "Fairness",
+  "title": "Model Cards for Model Reporting"
+ },
+ {
+  "position": 122,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach"
+ },
+ {
+  "position": 123,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+ },
+ {
+  "position": 124,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter"
+ },
+ {
+  "position": 125,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "XLNet: Generalized Autoregressive Pretraining for Language Understanding"
+ },
+ {
+  "position": 126,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "Transformer-XL: Attentive Language Models Beyond a Fixed-Length Context"
+ },
+ {
+  "position": 127,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer"
+ },
+ {
+  "position": 128,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension"
+ },
+ {
+  "position": 129,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks"
+ },
+ {
+  "position": 130,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "Unsupervised Cross-lingual Representation Learning at Scale"
+ },
+ {
+  "position": 131,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "Parameter-Efficient Transfer Learning for NLP"
+ },
+ {
+  "position": 132,
+  "year": 2019,
+  "topic": "NLP",
+  "title": "The Curious Case of Neural Text Degeneration"
+ },
+ {
+  "position": 133,
+  "year": 2019,
+  "topic": "LLM Architecture",
+  "title": "Generating Long Sequences with Sparse Transformers"
+ },
+ {
+  "position": 134,
+  "year": 2019,
+  "topic": "LLM Architecture",
+  "title": "Fast Transformer Decoding: One Write-Head is All You Need"
+ },
+ {
+  "position": 135,
+  "year": 2019,
+  "topic": "Systems",
+  "title": "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"
+ },
+ {
+  "position": 136,
+  "year": 2019,
+  "topic": "Systems",
+  "title": "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"
+ },
+ {
+  "position": 137,
+  "year": 2019,
+  "topic": "Alignment",
+  "title": "Fine-Tuning Language Models from Human Preferences"
+ },
+ {
+  "position": 138,
+  "year": 2019,
+  "topic": "Computer Vision",
+  "title": "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks"
+ },
+ {
+  "position": 139,
+  "year": 2019,
+  "topic": "Self-Supervised Learning",
+  "title": "Momentum Contrast for Unsupervised Visual Representation Learning"
+ },
+ {
+  "position": 140,
+  "year": 2019,
+  "topic": "Semi-Supervised Learning",
+  "title": "Self-training with Noisy Student improves ImageNet classification"
+ },
+ {
+  "position": 141,
+  "year": 2019,
+  "topic": "Deep Learning",
+  "title": "Deep Double Descent: Where Bigger Models and More Data Hurt"
+ },
+ {
+  "position": 142,
+  "year": 2019,
+  "topic": "Generative Models",
+  "title": "Analyzing and Improving the Image Quality of StyleGAN"
+ },
+ {
+  "position": 143,
+  "year": 2019,
+  "topic": "Generative Models",
+  "title": "Generating Diverse High-Fidelity Images with VQ-VAE-2"
+ },
+ {
+  "position": 144,
+  "year": 2019,
+  "topic": "Generative Models",
+  "title": "Generative Modeling by Estimating Gradients of the Data Distribution"
+ },
+ {
+  "position": 145,
+  "year": 2019,
+  "topic": "Reinforcement Learning",
+  "title": "Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model"
+ },
+ {
+  "position": 146,
+  "year": 2019,
+  "topic": "Reinforcement Learning",
+  "title": "Dream to Control: Learning Behaviors by Latent Imagination"
+ },
+ {
+  "position": 147,
+  "year": 2019,
+  "topic": "Reinforcement Learning",
+  "title": "Dota 2 with Large Scale Deep Reinforcement Learning"
+ },
+ {
+  "position": 148,
+  "year": 2020,
+  "topic": "LLM",
+  "title": "Language Models are Few-Shot Learners"
+ },
+ {
+  "position": 149,
+  "year": 2020,
+  "topic": "LLM",
+  "title": "Scaling Laws for Neural Language Models"
+ },
+ {
+  "position": 150,
+  "year": 2020,
+  "topic": "NLP",
+  "title": "ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators"
+ },
+ {
+  "position": 151,
+  "year": 2020,
+  "topic": "NLP",
+  "title": "DeBERTa: Decoding-enhanced BERT with Disentangled Attention"
+ },
+ {
+  "position": 152,
+  "year": 2020,
+  "topic": "NLP",
+  "title": "Measuring Massive Multitask Language Understanding"
+ },
+ {
+  "position": 153,
+  "year": 2020,
+  "topic": "Retrieval",
+  "title": "Dense Passage Retrieval for Open-Domain Question Answering"
+ },
+ {
+  "position": 154,
+  "year": 2020,
+  "topic": "Retrieval",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"
+ },
+ {
+  "position": 155,
+  "year": 2020,
+  "topic": "Retrieval",
+  "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT"
+ },
+ {
+  "position": 156,
+  "year": 2020,
+  "topic": "LLM Architecture",
+  "title": "GLU Variants Improve Transformer"
+ },
+ {
+  "position": 157,
+  "year": 2020,
+  "topic": "LLM Architecture",
+  "title": "Longformer: The Long-Document Transformer"
+ },
+ {
+  "position": 158,
+  "year": 2020,
+  "topic": "LLM Architecture",
+  "title": "Reformer: The Efficient Transformer"
+ },
+ {
+  "position": 159,
+  "year": 2020,
+  "topic": "LLM Architecture",
+  "title": "Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention"
+ },
+ {
+  "position": 160,
+  "year": 2020,
+  "topic": "Systems",
+  "title": "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding"
+ },
+ {
+  "position": 161,
+  "year": 2020,
+  "topic": "Data",
+  "title": "The Pile: An 800GB Dataset of Diverse Text for Language Modeling"
+ },
+ {
+  "position": 162,
+  "year": 2020,
+  "topic": "Alignment",
+  "title": "Learning to summarize from human feedback"
+ },
+ {
+  "position": 163,
+  "year": 2020,
+  "topic": "Security",
+  "title": "Extracting Training Data from Large Language Models"
+ },
+ {
+  "position": 164,
+  "year": 2020,
+  "topic": "Computer Vision",
+  "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale"
+ },
+ {
+  "position": 165,
+  "year": 2020,
+  "topic": "Computer Vision",
+  "title": "Training data-efficient image transformers & distillation through attention"
+ },
+ {
+  "position": 166,
+  "year": 2020,
+  "topic": "Computer Vision",
+  "title": "End-to-End Object Detection with Transformers"
+ },
+ {
+  "position": 167,
+  "year": 2020,
+  "topic": "Computer Vision",
+  "title": "NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis"
+ },
+ {
+  "position": 168,
+  "year": 2020,
+  "topic": "Self-Supervised Learning",
+  "title": "A Simple Framework for Contrastive Learning of Visual Representations"
+ },
+ {
+  "position": 169,
+  "year": 2020,
+  "topic": "Self-Supervised Learning",
+  "title": "Bootstrap your own latent: A new approach to self-supervised Learning"
+ },
+ {
+  "position": 170,
+  "year": 2020,
+  "topic": "Generative Models",
+  "title": "Denoising Diffusion Probabilistic Models"
+ },
+ {
+  "position": 171,
+  "year": 2020,
+  "topic": "Generative Models",
+  "title": "Denoising Diffusion Implicit Models"
+ },
+ {
+  "position": 172,
+  "year": 2020,
+  "topic": "Generative Models",
+  "title": "Score-Based Generative Modeling through Stochastic Differential Equations"
+ },
+ {
+  "position": 173,
+  "year": 2020,
+  "topic": "Generative Models",
+  "title": "Taming Transformers for High-Resolution Image Synthesis"
+ },
+ {
+  "position": 174,
+  "year": 2020,
+  "topic": "Speech",
+  "title": "wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations"
+ },
+ {
+  "position": 175,
+  "year": 2020,
+  "topic": "Speech",
+  "title": "Conformer: Convolution-augmented Transformer for Speech Recognition"
+ },
+ {
+  "position": 176,
+  "year": 2020,
+  "topic": "Reinforcement Learning",
+  "title": "Conservative Q-Learning for Offline Reinforcement Learning"
+ },
+ {
+  "position": 177,
+  "year": 2020,
+  "topic": "Scientific ML",
+  "title": "Fourier Neural Operator for Parametric Partial Differential Equations"
+ },
+ {
+  "position": 178,
+  "year": 2021,
+  "topic": "Multimodal",
+  "title": "Learning Transferable Visual Models From Natural Language Supervision"
+ },
+ {
+  "position": 179,
+  "year": 2021,
+  "topic": "Generative Models",
+  "title": "Zero-Shot Text-to-Image Generation"
+ },
+ {
+  "position": 180,
+  "year": 2021,
+  "topic": "Generative Models",
+  "title": "Diffusion Models Beat GANs on Image Synthesis"
+ },
+ {
+  "position": 181,
+  "year": 2021,
+  "topic": "Generative Models",
+  "title": "High-Resolution Image Synthesis with Latent Diffusion Models"
+ },
+ {
+  "position": 182,
+  "year": 2021,
+  "topic": "Computer Vision",
+  "title": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows"
+ },
+ {
+  "position": 183,
+  "year": 2021,
+  "topic": "Computer Vision",
+  "title": "Masked Autoencoders Are Scalable Vision Learners"
+ },
+ {
+  "position": 184,
+  "year": 2021,
+  "topic": "Self-Supervised Learning",
+  "title": "Emerging Properties in Self-Supervised Vision Transformers"
+ },
+ {
+  "position": 185,
+  "year": 2021,
+  "topic": "Speech",
+  "title": "HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units"
+ },
+ {
+  "position": 186,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Evaluating Large Language Models Trained on Code"
+ },
+ {
+  "position": 187,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Scaling Language Models: Methods, Analysis & Insights from Training Gopher"
+ },
+ {
+  "position": 188,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Finetuned Language Models Are Zero-Shot Learners"
+ },
+ {
+  "position": 189,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Multitask Prompted Training Enables Zero-Shot Task Generalization"
+ },
+ {
+  "position": 190,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity"
+ },
+ {
+  "position": 191,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Improving language models by retrieving from trillions of tokens"
+ },
+ {
+  "position": 192,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Training Verifiers to Solve Math Word Problems"
+ },
+ {
+  "position": 193,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Measuring Mathematical Problem Solving With the MATH Dataset"
+ },
+ {
+  "position": 194,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "TruthfulQA: Measuring How Models Mimic Human Falsehoods"
+ },
+ {
+  "position": 195,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "WebGPT: Browser-assisted question-answering with human feedback"
+ },
+ {
+  "position": 196,
+  "year": 2021,
+  "topic": "LLM",
+  "title": "Deduplicating Training Data Makes Language Models Better"
+ },
+ {
+  "position": 197,
+  "year": 2021,
+  "topic": "LLM Architecture",
+  "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding"
+ },
+ {
+  "position": 198,
+  "year": 2021,
+  "topic": "LLM Architecture",
+  "title": "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation"
+ },
+ {
+  "position": 199,
+  "year": 2021,
+  "topic": "LLM Architecture",
+  "title": "Efficiently Modeling Long Sequences with Structured State Spaces"
+ },
+ {
+  "position": 200,
+  "year": 2021,
+  "topic": "Fine-tuning",
+  "title": "LoRA: Low-Rank Adaptation of Large Language Models"
+ },
+ {
+  "position": 201,
+  "year": 2021,
+  "topic": "Fine-tuning",
+  "title": "The Power of Scale for Parameter-Efficient Prompt Tuning"
+ },
+ {
+  "position": 202,
+  "year": 2021,
+  "topic": "Fine-tuning",
+  "title": "Prefix-Tuning: Optimizing Continuous Prompts for Generation"
+ },
+ {
+  "position": 203,
+  "year": 2021,
+  "topic": "NLP",
+  "title": "SimCSE: Simple Contrastive Learning of Sentence Embeddings"
+ },
+ {
+  "position": 204,
+  "year": 2021,
+  "topic": "Alignment",
+  "title": "A General Language Assistant as a Laboratory for Alignment"
+ },
+ {
+  "position": 205,
+  "year": 2021,
+  "topic": "AI Safety",
+  "title": "On the Opportunities and Risks of Foundation Models"
+ },
+ {
+  "position": 206,
+  "year": 2021,
+  "topic": "Reinforcement Learning",
+  "title": "Decision Transformer: Reinforcement Learning via Sequence Modeling"
+ },
+ {
+  "position": 207,
+  "year": 2021,
+  "topic": "Graph Learning",
+  "title": "Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges"
+ },
+ {
+  "position": 208,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Training language models to follow instructions with human feedback"
+ },
+ {
+  "position": 209,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Training Compute-Optimal Large Language Models"
+ },
+ {
+  "position": 210,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "PaLM: Scaling Language Modeling with Pathways"
+ },
+ {
+  "position": 211,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "BLOOM: A 176B-Parameter Open-Access Multilingual Language Model"
+ },
+ {
+  "position": 212,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Competition-Level Code Generation with AlphaCode"
+ },
+ {
+  "position": 213,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Scaling Instruction-Finetuned Language Models"
+ },
+ {
+  "position": 214,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Self-Instruct: Aligning Language Models with Self-Generated Instructions"
+ },
+ {
+  "position": 215,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Emergent Abilities of Large Language Models"
+ },
+ {
+  "position": 216,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Language Models (Mostly) Know What They Know"
+ },
+ {
+  "position": 217,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Holistic Evaluation of Language Models"
+ },
+ {
+  "position": 218,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Solving Quantitative Reasoning Problems with Language Models"
+ },
+ {
+  "position": 219,
+  "year": 2022,
+  "topic": "Reasoning",
+  "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models"
+ },
+ {
+  "position": 220,
+  "year": 2022,
+  "topic": "Reasoning",
+  "title": "Large Language Models are Zero-Shot Reasoners"
+ },
+ {
+  "position": 221,
+  "year": 2022,
+  "topic": "Reasoning",
+  "title": "Self-Consistency Improves Chain of Thought Reasoning in Language Models"
+ },
+ {
+  "position": 222,
+  "year": 2022,
+  "topic": "Reasoning",
+  "title": "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models"
+ },
+ {
+  "position": 223,
+  "year": 2022,
+  "topic": "Reasoning",
+  "title": "STaR: Bootstrapping Reasoning With Reasoning"
+ },
+ {
+  "position": 224,
+  "year": 2022,
+  "topic": "Reasoning",
+  "title": "PAL: Program-aided Language Models"
+ },
+ {
+  "position": 225,
+  "year": 2022,
+  "topic": "Agents",
+  "title": "ReAct: Synergizing Reasoning and Acting in Language Models"
+ },
+ {
+  "position": 226,
+  "year": 2022,
+  "topic": "LLM",
+  "title": "Rethinking the Role of Demonstrations: What Makes In-Context Learning Work?"
+ },
+ {
+  "position": 227,
+  "year": 2022,
+  "topic": "Interpretability",
+  "title": "In-context Learning and Induction Heads"
+ },
+ {
+  "position": 228,
+  "year": 2022,
+  "topic": "Interpretability",
+  "title": "Toy Models of Superposition"
+ },
+ {
+  "position": 229,
+  "year": 2022,
+  "topic": "Interpretability",
+  "title": "Locating and Editing Factual Associations in GPT"
+ },
+ {
+  "position": 230,
+  "year": 2022,
+  "topic": "Interpretability",
+  "title": "Discovering Latent Knowledge in Language Models Without Supervision"
+ },
+ {
+  "position": 231,
+  "year": 2022,
+  "topic": "Alignment",
+  "title": "Constitutional AI: Harmlessness from AI Feedback"
+ },
+ {
+  "position": 232,
+  "year": 2022,
+  "topic": "Alignment",
+  "title": "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback"
+ },
+ {
+  "position": 233,
+  "year": 2022,
+  "topic": "Alignment",
+  "title": "Red Teaming Language Models with Language Models"
+ },
+ {
+  "position": 234,
+  "year": 2022,
+  "topic": "Alignment",
+  "title": "Scaling Laws for Reward Model Overoptimization"
+ },
+ {
+  "position": 235,
+  "year": 2022,
+  "topic": "Efficient ML",
+  "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
+ },
+ {
+  "position": 236,
+  "year": 2022,
+  "topic": "Efficient ML",
+  "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale"
+ },
+ {
+  "position": 237,
+  "year": 2022,
+  "topic": "Efficient ML",
+  "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"
+ },
+ {
+  "position": 238,
+  "year": 2022,
+  "topic": "Efficient ML",
+  "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models"
+ },
+ {
+  "position": 239,
+  "year": 2022,
+  "topic": "Efficient ML",
+  "title": "Fast Inference from Transformers via Speculative Decoding"
+ },
+ {
+  "position": 240,
+  "year": 2022,
+  "topic": "Retrieval",
+  "title": "Precise Zero-Shot Dense Retrieval without Relevance Labels"
+ },
+ {
+  "position": 241,
+  "year": 2022,
+  "topic": "Retrieval",
+  "title": "MTEB: Massive Text Embedding Benchmark"
+ },
+ {
+  "position": 242,
+  "year": 2022,
+  "topic": "Computer Vision",
+  "title": "A ConvNet for the 2020s"
+ },
+ {
+  "position": 243,
+  "year": 2022,
+  "topic": "Multimodal",
+  "title": "Flamingo: a Visual Language Model for Few-Shot Learning"
+ },
+ {
+  "position": 244,
+  "year": 2022,
+  "topic": "Multimodal",
+  "title": "BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation"
+ },
+ {
+  "position": 245,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Classifier-Free Diffusion Guidance"
+ },
+ {
+  "position": 246,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Hierarchical Text-Conditional Image Generation with CLIP Latents"
+ },
+ {
+  "position": 247,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Photorealistic Text-to-Image Diffusion Models with Deep Language Understanding"
+ },
+ {
+  "position": 248,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Scalable Diffusion Models with Transformers"
+ },
+ {
+  "position": 249,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Elucidating the Design Space of Diffusion-Based Generative Models"
+ },
+ {
+  "position": 250,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Flow Matching for Generative Modeling"
+ },
+ {
+  "position": 251,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow"
+ },
+ {
+  "position": 252,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Progressive Distillation for Fast Sampling of Diffusion Models"
+ },
+ {
+  "position": 253,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "An Image is Worth One Word: Personalizing Text-to-Image Generation using Textual Inversion"
+ },
+ {
+  "position": 254,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation"
+ },
+ {
+  "position": 255,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Prompt-to-Prompt Image Editing with Cross Attention Control"
+ },
+ {
+  "position": 256,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "DreamFusion: Text-to-3D using 2D Diffusion"
+ },
+ {
+  "position": 257,
+  "year": 2022,
+  "topic": "Generative Models",
+  "title": "Video Diffusion Models"
+ },
+ {
+  "position": 258,
+  "year": 2022,
+  "topic": "Speech",
+  "title": "Robust Speech Recognition via Large-Scale Weak Supervision"
+ },
+ {
+  "position": 259,
+  "year": 2022,
+  "topic": "Audio",
+  "title": "AudioLM: a Language Modeling Approach to Audio Generation"
+ },
+ {
+  "position": 260,
+  "year": 2022,
+  "topic": "Audio",
+  "title": "High Fidelity Neural Audio Compression"
+ },
+ {
+  "position": 261,
+  "year": 2022,
+  "topic": "Robotics",
+  "title": "RT-1: Robotics Transformer for Real-World Control at Scale"
+ },
+ {
+  "position": 262,
+  "year": 2022,
+  "topic": "Robotics",
+  "title": "Do As I Can, Not As I Say: Grounding Language in Robotic Affordances"
+ },
+ {
+  "position": 263,
+  "year": 2022,
+  "topic": "Agents",
+  "title": "A Generalist Agent"
+ },
+ {
+  "position": 264,
+  "year": 2022,
+  "topic": "Scientific ML",
+  "title": "GraphCast: Learning skillful medium-range global weather forecasting"
+ },
+ {
+  "position": 265,
+  "year": 2022,
+  "topic": "Machine Learning",
+  "title": "Why do tree-based models still outperform deep learning on tabular data?"
+ },
+ {
+  "position": 266,
+  "year": 2022,
+  "topic": "Time Series",
+  "title": "Are Transformers Effective for Time Series Forecasting?"
+ },
+ {
+  "position": 267,
+  "year": 2022,
+  "topic": "Time Series",
+  "title": "A Time Series is Worth 64 Words: Long-term Forecasting with Transformers"
+ },
+ {
+  "position": 268,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "GPT-4 Technical Report"
+ },
+ {
+  "position": 269,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "LLaMA: Open and Efficient Foundation Language Models"
+ },
+ {
+  "position": 270,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models"
+ },
+ {
+  "position": 271,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Mistral 7B"
+ },
+ {
+  "position": 272,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Gemini: A Family of Highly Capable Multimodal Models"
+ },
+ {
+  "position": 273,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Qwen Technical Report"
+ },
+ {
+  "position": 274,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Code Llama: Open Foundation Models for Code"
+ },
+ {
+  "position": 275,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "StarCoder: may the source be with you!"
+ },
+ {
+  "position": 276,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Textbooks Are All You Need"
+ },
+ {
+  "position": 277,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Sparks of Artificial General Intelligence: Early experiments with GPT-4"
+ },
+ {
+  "position": 278,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Are Emergent Abilities of Large Language Models a Mirage?"
+ },
+ {
+  "position": 279,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Scaling Data-Constrained Language Models"
+ },
+ {
+  "position": 280,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "LIMA: Less Is More for Alignment"
+ },
+ {
+  "position": 281,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Orca: Progressive Learning from Complex Explanation Traces of GPT-4"
+ },
+ {
+  "position": 282,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "WizardLM: Empowering Large Language Models to Follow Complex Instructions"
+ },
+ {
+  "position": 283,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"
+ },
+ {
+  "position": 284,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts"
+ },
+ {
+  "position": 285,
+  "year": 2023,
+  "topic": "LLM",
+  "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?"
+ },
+ {
+  "position": 286,
+  "year": 2023,
+  "topic": "Reasoning",
+  "title": "Tree of Thoughts: Deliberate Problem Solving with Large Language Models"
+ },
+ {
+  "position": 287,
+  "year": 2023,
+  "topic": "Reasoning",
+  "title": "Graph of Thoughts: Solving Elaborate Problems with Large Language Models"
+ },
+ {
+  "position": 288,
+  "year": 2023,
+  "topic": "Reasoning",
+  "title": "Let's Verify Step by Step"
+ },
+ {
+  "position": 289,
+  "year": 2023,
+  "topic": "Reasoning",
+  "title": "Self-Refine: Iterative Refinement with Self-Feedback"
+ },
+ {
+  "position": 290,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "Toolformer: Language Models Can Teach Themselves to Use Tools"
+ },
+ {
+  "position": 291,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "Reflexion: Language Agents with Verbal Reinforcement Learning"
+ },
+ {
+  "position": 292,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "Generative Agents: Interactive Simulacra of Human Behavior"
+ },
+ {
+  "position": 293,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models"
+ },
+ {
+  "position": 294,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "HuggingGPT: Solving AI Tasks with ChatGPT and its Friends in Hugging Face"
+ },
+ {
+  "position": 295,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework"
+ },
+ {
+  "position": 296,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation"
+ },
+ {
+  "position": 297,
+  "year": 2023,
+  "topic": "Agents",
+  "title": "Gorilla: Large Language Model Connected with Massive APIs"
+ },
+ {
+  "position": 298,
+  "year": 2023,
+  "topic": "Retrieval",
+  "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection"
+ },
+ {
+  "position": 299,
+  "year": 2023,
+  "topic": "Alignment",
+  "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"
+ },
+ {
+  "position": 300,
+  "year": 2023,
+  "topic": "Alignment",
+  "title": "RLAIF vs. RLHF: Scaling Reinforcement Learning from Human Feedback with AI Feedback"
+ },
+ {
+  "position": 301,
+  "year": 2023,
+  "topic": "Alignment",
+  "title": "Open Problems and Fundamental Limitations of Reinforcement Learning from Human Feedback"
+ },
+ {
+  "position": 302,
+  "year": 2023,
+  "topic": "Alignment",
+  "title": "Zephyr: Direct Distillation of LM Alignment"
+ },
+ {
+  "position": 303,
+  "year": 2023,
+  "topic": "Alignment",
+  "title": "Weak-to-Strong Generalization: Eliciting Strong Capabilities With Weak Supervision"
+ },
+ {
+  "position": 304,
+  "year": 2023,
+  "topic": "AI Safety",
+  "title": "Universal and Transferable Adversarial Attacks on Aligned Language Models"
+ },
+ {
+  "position": 305,
+  "year": 2023,
+  "topic": "AI Safety",
+  "title": "Model evaluation for extreme risks"
+ },
+ {
+  "position": 306,
+  "year": 2023,
+  "topic": "Interpretability",
+  "title": "Sparse Autoencoders Find Highly Interpretable Features in Language Models"
+ },
+ {
+  "position": 307,
+  "year": 2023,
+  "topic": "Interpretability",
+  "title": "Representation Engineering: A Top-Down Approach to AI Transparency"
+ },
+ {
+  "position": 308,
+  "year": 2023,
+  "topic": "Fine-tuning",
+  "title": "QLoRA: Efficient Finetuning of Quantized LLMs"
+ },
+ {
+  "position": 309,
+  "year": 2023,
+  "topic": "Efficient ML",
+  "title": "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration"
+ },
+ {
+  "position": 310,
+  "year": 2023,
+  "topic": "Efficient ML",
+  "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning"
+ },
+ {
+  "position": 311,
+  "year": 2023,
+  "topic": "Efficient ML",
+  "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention"
+ },
+ {
+  "position": 312,
+  "year": 2023,
+  "topic": "Efficient ML",
+  "title": "Efficient Streaming Language Models with Attention Sinks"
+ },
+ {
+  "position": 313,
+  "year": 2023,
+  "topic": "LLM Architecture",
+  "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+ },
+ {
+  "position": 314,
+  "year": 2023,
+  "topic": "LLM Architecture",
+  "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces"
+ },
+ {
+  "position": 315,
+  "year": 2023,
+  "topic": "LLM Architecture",
+  "title": "RWKV: Reinventing RNNs for the Transformer Era"
+ },
+ {
+  "position": 316,
+  "year": 2023,
+  "topic": "LLM Architecture",
+  "title": "Retentive Network: A Successor to Transformer for Large Language Models"
+ },
+ {
+  "position": 317,
+  "year": 2023,
+  "topic": "LLM Architecture",
+  "title": "Extending Context Window of Large Language Models via Positional Interpolation"
+ },
+ {
+  "position": 318,
+  "year": 2023,
+  "topic": "LLM Architecture",
+  "title": "YaRN: Efficient Context Window Extension of Large Language Models"
+ },
+ {
+  "position": 319,
+  "year": 2023,
+  "topic": "LLM Architecture",
+  "title": "Ring Attention with Blockwise Transformers for Near-Infinite Context"
+ },
+ {
+  "position": 320,
+  "year": 2023,
+  "topic": "Multimodal",
+  "title": "Visual Instruction Tuning"
+ },
+ {
+  "position": 321,
+  "year": 2023,
+  "topic": "Multimodal",
+  "title": "Improved Baselines with Visual Instruction Tuning"
+ },
+ {
+  "position": 322,
+  "year": 2023,
+  "topic": "Multimodal",
+  "title": "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models"
+ },
+ {
+  "position": 323,
+  "year": 2023,
+  "topic": "Multimodal",
+  "title": "Sigmoid Loss for Language Image Pre-Training"
+ },
+ {
+  "position": 324,
+  "year": 2023,
+  "topic": "Computer Vision",
+  "title": "Segment Anything"
+ },
+ {
+  "position": 325,
+  "year": 2023,
+  "topic": "Computer Vision",
+  "title": "DINOv2: Learning Robust Visual Features without Supervision"
+ },
+ {
+  "position": 326,
+  "year": 2023,
+  "topic": "Computer Vision",
+  "title": "Vision Transformers Need Registers"
+ },
+ {
+  "position": 327,
+  "year": 2023,
+  "topic": "Computer Vision",
+  "title": "Grounding DINO: Marrying DINO with Grounded Pre-Training for Open-Set Object Detection"
+ },
+ {
+  "position": 328,
+  "year": 2023,
+  "topic": "Computer Vision",
+  "title": "3D Gaussian Splatting for Real-Time Radiance Field Rendering"
+ },
+ {
+  "position": 329,
+  "year": 2023,
+  "topic": "Generative Models",
+  "title": "Adding Conditional Control to Text-to-Image Diffusion Models"
+ },
+ {
+  "position": 330,
+  "year": 2023,
+  "topic": "Generative Models",
+  "title": "Consistency Models"
+ },
+ {
+  "position": 331,
+  "year": 2023,
+  "topic": "Generative Models",
+  "title": "SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis"
+ },
+ {
+  "position": 332,
+  "year": 2023,
+  "topic": "Generative Models",
+  "title": "Stable Video Diffusion: Scaling Latent Video Diffusion Models to Large Datasets"
+ },
+ {
+  "position": 333,
+  "year": 2023,
+  "topic": "Audio",
+  "title": "MusicLM: Generating Music From Text"
+ },
+ {
+  "position": 334,
+  "year": 2023,
+  "topic": "Audio",
+  "title": "Simple and Controllable Music Generation"
+ },
+ {
+  "position": 335,
+  "year": 2023,
+  "topic": "Speech",
+  "title": "Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers"
+ },
+ {
+  "position": 336,
+  "year": 2023,
+  "topic": "Robotics",
+  "title": "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control"
+ },
+ {
+  "position": 337,
+  "year": 2023,
+  "topic": "Robotics",
+  "title": "PaLM-E: An Embodied Multimodal Language Model"
+ },
+ {
+  "position": 338,
+  "year": 2023,
+  "topic": "Robotics",
+  "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion"
+ },
+ {
+  "position": 339,
+  "year": 2023,
+  "topic": "Robotics",
+  "title": "Open X-Embodiment: Robotic Learning Datasets and RT-X Models"
+ },
+ {
+  "position": 340,
+  "year": 2023,
+  "topic": "Reinforcement Learning",
+  "title": "Mastering Diverse Domains through World Models"
+ },
+ {
+  "position": 341,
+  "year": 2024,
+  "topic": "LLM",
+  "title": "Mixtral of Experts"
+ },
+ {
+  "position": 342,
+  "year": 2024,
+  "topic": "LLM",
+  "title": "The Llama 3 Herd of Models"
+ },
+ {
+  "position": 343,
+  "year": 2024,
+  "topic": "LLM",
+  "title": "Gemma: Open Models Based on Gemini Research and Technology"
+ },
+ {
+  "position": 344,
+  "year": 2024,
+  "topic": "LLM",
+  "title": "Phi-3 Technical Report: A Highly Capable Language Model Locally on Your Phone"
+ },
+ {
+  "position": 345,
+  "year": 2024,
+  "topic": "LLM",
+  "title": "OLMo: Accelerating the Science of Language Models"
+ },
+ {
+  "position": 346,
+  "year": 2024,
+  "topic": "LLM",
+  "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models"
+ },
+ {
+  "position": 347,
+  "year": 2024,
+  "topic": "LLM",
+  "title": "DeepSeek-V3 Technical Report"
+ },
+ {
+  "position": 348,
+  "year": 2024,
+  "topic": "Reasoning",
+  "title": "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters"
+ },
+ {
+  "position": 349,
+  "year": 2024,
+  "topic": "Agents",
+  "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering"
+ },
+ {
+  "position": 350,
+  "year": 2024,
+  "topic": "Alignment",
+  "title": "KTO: Model Alignment as Prospect Theoretic Optimization"
+ },
+ {
+  "position": 351,
+  "year": 2024,
+  "topic": "AI Safety",
+  "title": "Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training"
+ },
+ {
+  "position": 352,
+  "year": 2024,
+  "topic": "Efficient ML",
+  "title": "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads"
+ },
+ {
+  "position": 353,
+  "year": 2024,
+  "topic": "Efficient ML",
+  "title": "The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits"
+ },
+ {
+  "position": 354,
+  "year": 2024,
+  "topic": "LLM Architecture",
+  "title": "Better & Faster Large Language Models via Multi-token Prediction"
+ },
+ {
+  "position": 355,
+  "year": 2024,
+  "topic": "Fine-tuning",
+  "title": "DoRA: Weight-Decomposed Low-Rank Adaptation"
+ },
+ {
+  "position": 356,
+  "year": 2024,
+  "topic": "Multimodal",
+  "title": "Chameleon: Mixed-Modal Early-Fusion Foundation Models"
+ },
+ {
+  "position": 357,
+  "year": 2024,
+  "topic": "Computer Vision",
+  "title": "SAM 2: Segment Anything in Images and Videos"
+ },
+ {
+  "position": 358,
+  "year": 2024,
+  "topic": "Computer Vision",
+  "title": "Depth Anything: Unleashing the Power of Large-Scale Unlabeled Data"
+ },
+ {
+  "position": 359,
+  "year": 2024,
+  "topic": "Generative Models",
+  "title": "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis"
+ },
+ {
+  "position": 360,
+  "year": 2024,
+  "topic": "Generative Models",
+  "title": "Movie Gen: A Cast of Media Foundation Models"
+ },
+ {
+  "position": 361,
+  "year": 2024,
+  "topic": "Generative Models",
+  "title": "Genie: Generative Interactive Environments"
+ },
+ {
+  "position": 362,
+  "year": 2024,
+  "topic": "Time Series",
+  "title": "Chronos: Learning the Language of Time Series"
+ },
+ {
+  "position": 363,
+  "year": 2025,
+  "topic": "Reasoning",
+  "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"
+ },
+ {
+  "position": 364,
+  "year": 2025,
+  "topic": "Reasoning",
+  "title": "Kimi k1.5: Scaling Reinforcement Learning with LLMs"
+ },
+ {
+  "position": 365,
+  "year": 2025,
+  "topic": "Reasoning",
+  "title": "s1: Simple test-time scaling"
+ }
+]

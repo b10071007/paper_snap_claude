@@ -1,0 +1,39 @@
+# CLAUDE.md
+
+自動摘要 AI 論文：FastAPI 後端 + React/Vite 前端 + SQLite（SQLAlchemy）。
+兩個每日 job（最新論文、365 經典）從 arXiv 取論文，用 Claude 讀 PDF 產生結構化摘要寫入 DB。
+
+## 結構
+
+```
+backend/                     Python 3.12, uv 管理
+  app/main.py                FastAPI app、lifespan（建表、seed 經典清單、啟動排程）
+  app/jobs.py                兩個 job 的邏輯、seed_classics、每日只跑一次的判斷
+  app/scheduler.py           APScheduler cron
+  app/cli.py                 `python -m app.cli latest|classic [--force]`
+  app/api/                   papers.py（清單/詳情/經典進度）、jobs.py（手動觸發/紀錄/重試）
+  app/services/arxiv_client.py  arXiv 搜尋、標題比對、PDF 下載
+  app/services/summarizer.py    ClaudeSummarizer（messages.parse + PDF document block）、MockSummarizer
+  app/models.py              Paper、ClassicPaper、JobRun
+  app/schemas.py             Pydantic 模型；PaperSummary 同時是 LLM 的 structured output schema
+  app/data/classic_papers.json  365 篇經典清單（position/year/topic/title）
+  tests/                     pytest；conftest 把 arXiv 網路呼叫全部 stub 掉
+frontend/                    React 19 + TypeScript + Vite + react-router
+  src/api/client.ts          API 呼叫
+  src/types.ts               與 backend/app/schemas.py 對應的型別
+  src/pages/                 清單、詳情、經典進度、排程
+```
+
+## 指令
+
+後端（在 `backend/`）：`uv sync`、`uv run uvicorn app.main:app --reload --port 8000`、`uv run pytest`、`uv run ruff check . --fix`、`uv run ruff format .`
+前端（在 `frontend/`）：`npm install`、`npm run dev`、`npm run build`
+
+## 慣例
+
+- 改 `PaperSummary` 或任何 API schema 時，同步改 `frontend/src/types.ts` 與前端顯示。
+- 測試不打真實 API：summarizer 用 `MockSummarizer`，arXiv 由 `tests/conftest.py` 的 `no_network` stub。
+- 經典清單必須剛好 365 筆、position 1..365、標題不重複（有測試）。只新增 position 不會覆蓋 DB 既有的列。
+- DB 沒有 migration 工具，改 model 欄位後需刪掉 `backend/data/paper_snap.db` 或自行加 Alembic。
+- 秘密只放 `backend/.env`（已 gitignore），新增設定時同步更新 `.env.example`。
+- 改完後端跑 `uv run pytest` 與 `uv run ruff check .`；改完前端跑 `npm run build`。
