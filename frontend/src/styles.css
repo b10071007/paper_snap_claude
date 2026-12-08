@@ -290,3 +290,41 @@ h2 {
   flex-wrap: wrap;
   margin: 12px 0;
 }
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 8px;
+}
+.markdown li > .markdown p,
+li .markdown p {
+  margin: 0;
+}
+.markdown table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin: 8px 0;
+  display: block;
+  overflow-x: auto;
+}
+.markdown th,
+.markdown td {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+.markdown th {
+  background: #f3f4f6;
+}
+.markdown code {
+  background: #f3f4f6;
+  border-radius: 4px;
+  padding: 0 4px;
+}

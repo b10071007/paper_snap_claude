@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { getPaper } from "../api/client";
+import Markdown from "../components/Markdown";
 import SourceBadge from "../components/SourceBadge";
 import { formatDate, formatDateTime, useAsync } from "../hooks";
 
@@ -34,12 +35,14 @@ export default function PaperDetailPage() {
         <>
           <div className="tldr-box">
             <h2>TL;DR</h2>
-            <p>{s.tldr}</p>
+            <Markdown>{s.tldr}</Markdown>
           </div>
           <Section title="重點">
             <ul>
               {s.key_points.map((k, i) => (
-                <li key={i}>{k}</li>
+                <li key={i}>
+                  <Markdown>{k}</Markdown>
+                </li>
               ))}
             </ul>
           </Section>
@@ -80,7 +83,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section className="summary-section">
       <h2>{title}</h2>
-      {typeof children === "string" ? <p>{children}</p> : children}
+      {typeof children === "string" ? <Markdown>{children}</Markdown> : children}
     </section>
   );
 }
