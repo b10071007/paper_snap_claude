@@ -776,6 +776,25 @@ button:disabled {
   padding: 1px 5px;
 }
 
+/* One-paragraph preview (list cards): keep it inline so line-clamp works. */
+.markdown-inline p {
+  display: inline;
+  margin: 0;
+}
+/* KaTeX math */
+.markdown .katex {
+  font-size: 1.05em;
+}
+.markdown .katex-display {
+  margin: 12px 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: rgb(255 253 248 / 0.7);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
 /* ---------- Classics ---------- */
 
 .progress-head {

@@ -1,8 +1,16 @@
 import json
 
+import pytest
 from sqlalchemy import select
 
-from app.jobs import CLASSICS_PATH, run_classic_job, run_latest_job, seed_classics
+from app.jobs import (
+    CLASSICS_PATH,
+    JobError,
+    resummarize_paper,
+    run_classic_job,
+    run_latest_job,
+    seed_classics,
+)
 from app.models import ClassicPaper, Paper
 from app.services import arxiv_client
 from app.services.summarizer import SummarizerError
@@ -100,3 +108,42 @@ def test_classic_job_retries_then_gives_up(session, settings, monkeypatch):
         assert first.attempts == attempt
     assert first.status == "failed"
     assert session.scalar(select(Paper).limit(1)) is None
+
+
+def test_resummarize_overwrites_summary_and_keeps_old_on_failure(
+    session, summarizer, settings, monkeypatch
+):
+    session.add(
+        Paper(
+            arxiv_id="2501.00001",
+            title="T",
+            source="latest",
+            summary={"tldr": "old"},
+            authors=[],
+            categories=[],
+            abstract="Abs.",
+            pdf_url="u",
+            abs_url="u",
+        )
+    )
+    session.commit()
+    row = session.scalars(select(Paper)).one()
+
+    resummarize_paper(session, row.id, summarizer, settings)
+    assert row.summary["tldr"].startswith("[mock]")
+    assert row.content_source == "pdf"
+
+    class Failing:
+        model_name = "x"
+
+        def summarize(self, paper, pdf):
+            raise SummarizerError("boom")
+
+    before = dict(row.summary)
+    with pytest.raises(SummarizerError):
+        resummarize_paper(session, row.id, Failing(), settings)
+    session.rollback()
+    assert session.get(Paper, row.id).summary == before
+
+    with pytest.raises(JobError):
+        resummarize_paper(session, 999, summarizer, settings)

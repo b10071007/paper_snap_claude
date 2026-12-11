@@ -200,3 +200,41 @@ def run_classic_job(
         return row, label
 
     return _run(session, "classic", force, settings, body)
+
+
+# ---------- re-summarize ----------
+
+
+def resummarize_paper(
+    session: Session,
+    paper_id: int,
+    summarizer: Summarizer | None = None,
+    settings: Settings | None = None,
+) -> Paper:
+    """Summarize a stored paper again (e.g. after a prompt change) and overwrite its summary.
+
+    Uses the stored metadata, so only the PDF is fetched. Raises SummarizerError on failure,
+    leaving the old summary in place.
+    """
+    settings = settings or get_settings()
+    summarizer = summarizer or get_summarizer(settings)
+    row = session.get(Paper, paper_id)
+    if row is None:
+        raise JobError(f"找不到論文 id={paper_id}")
+    paper = ArxivPaper(
+        arxiv_id=row.arxiv_id,
+        title=row.title,
+        authors=row.authors,
+        abstract=row.abstract,
+        categories=row.categories,
+        published_at=row.published_at,
+        abs_url=row.abs_url,
+        pdf_url=row.pdf_url,
+    )
+    pdf = arxiv_client.download_pdf(row.pdf_url, settings.max_pdf_bytes)
+    summary = summarizer.summarize(paper, pdf)
+    row.summary = summary.model_dump()
+    row.content_source = "pdf" if pdf else "abstract"
+    row.summarizer_model = summarizer.model_name
+    session.commit()
+    return row

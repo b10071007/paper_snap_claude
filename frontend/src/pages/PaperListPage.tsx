@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getClassics, listPapers } from "../api/client";
 import Icon from "../components/Icon";
+import Markdown from "../components/Markdown";
 import SourceBadge from "../components/SourceBadge";
 import { formatDate, useAsync } from "../hooks";
 import type { PaperListItem, Source } from "../types";
@@ -164,7 +165,11 @@ function PaperCard({ paper: p }: { paper: PaperListItem }) {
         <Link to={`/papers/${p.id}`} className="paper-title stretched">
           {p.title}
         </Link>
-        {p.tldr && <p className="tldr">{plainText(p.tldr)}</p>}
+        {p.tldr && (
+          <div className="tldr">
+            <Markdown inline>{p.tldr}</Markdown>
+          </div>
+        )}
         <div className="card-foot">
           {p.authors.length > 0 && (
             <span className="authors">
@@ -183,11 +188,6 @@ function PaperCard({ paper: p }: { paper: PaperListItem }) {
       </div>
     </li>
   );
-}
-
-/** The card preview is plain text: drop Markdown emphasis and code markers. */
-function plainText(md: string): string {
-  return md.replace(/(\*\*|__|`)/g, "");
 }
 
 function SkeletonList() {
