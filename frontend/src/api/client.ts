@@ -1,4 +1,12 @@
-import type { ClassicProgress, JobRun, PaperDetail, PaperPage, Source } from "../types";
+import type {
+  ClassicProgress,
+  JobName,
+  JobRun,
+  PaperDetail,
+  PaperPage,
+  PaperSort,
+  Source,
+} from "../types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init);
@@ -20,10 +28,17 @@ export interface PaperQuery {
   q?: string;
   page?: number;
   pageSize?: number;
+  sort?: PaperSort;
 }
 
-export function listPapers({ source, q, page = 1, pageSize = 20 }: PaperQuery): Promise<PaperPage> {
-  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+export function listPapers({
+  source,
+  q,
+  page = 1,
+  pageSize = 20,
+  sort = "added",
+}: PaperQuery): Promise<PaperPage> {
+  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize), sort });
   if (source) params.set("source", source);
   if (q) params.set("q", q);
   return request(`/papers?${params}`);
@@ -32,6 +47,6 @@ export function listPapers({ source, q, page = 1, pageSize = 20 }: PaperQuery): 
 export const getPaper = (id: number) => request<PaperDetail>(`/papers/${id}`);
 export const getClassics = () => request<ClassicProgress>("/classics");
 export const listRuns = () => request<JobRun[]>("/jobs/runs");
-export const runJob = (job: Source) => request<JobRun>(`/jobs/${job}/run`, { method: "POST" });
+export const runJob = (job: JobName) => request<JobRun>(`/jobs/${job}/run`, { method: "POST" });
 export const retryClassic = (position: number) =>
   request<void>(`/classics/${position}/retry`, { method: "POST" });

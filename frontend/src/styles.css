@@ -439,6 +439,43 @@ button:disabled {
   --accent-color: var(--classic);
   --accent-bg: var(--classic-soft);
 }
+.accent-citations {
+  --accent-color: #5b4bb7;
+  --accent-bg: #eeebfa;
+}
+.citations {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.citations-hot {
+  color: var(--accent);
+}
+.citations-sub {
+  font-family: var(--sans);
+  font-weight: 400;
+  color: var(--muted);
+}
+.sort-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+  color: var(--muted);
+}
+.sort-select .icon {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+.sort-select select {
+  padding-left: 32px;
+  border-radius: 12px;
+}
 .paper-card:not(.skeleton):hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-lift);

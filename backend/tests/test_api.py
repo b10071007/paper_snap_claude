@@ -64,3 +64,16 @@ def test_classics_progress(client, session):
     assert body["total"] == 365
     assert body["done"] == 0
     assert body["items"][0]["position"] == 1
+
+
+def test_sort_by_citations_puts_unknown_last(client, session):
+    for arxiv_id, count in [("a", None), ("b", 50), ("c", 900)]:
+        p = _add(session, arxiv_id, "classic")
+        p.citation_count = count
+    session.commit()
+
+    items = client.get("/api/papers", params={"sort": "citations"}).json()["items"]
+
+    assert [i["arxiv_id"] for i in items] == ["c", "b", "a"]
+    assert items[0]["citation_count"] == 900
+    assert client.get("/api/papers", params={"sort": "nope"}).status_code == 422

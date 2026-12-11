@@ -1,6 +1,8 @@
 // Mirrors backend/app/schemas.py. Change both together.
 
 export type Source = "latest" | "classic";
+export type JobName = Source | "citations";
+export type PaperSort = "added" | "citations";
 
 export interface PaperSummary {
   tldr: string;
@@ -23,6 +25,10 @@ export interface PaperListItem {
   source: Source;
   tldr: string | null;
   created_at: string;
+  /** Semantic Scholar counts; null until fetched or when it doesn't know the paper. */
+  citation_count: number | null;
+  influential_citation_count: number | null;
+  citations_updated_at: string | null;
 }
 
 export interface PaperDetail extends PaperListItem {
@@ -61,7 +67,7 @@ export interface ClassicProgress {
 
 export interface JobRun {
   id: number;
-  job: Source;
+  job: JobName;
   status: "success" | "skipped" | "failed";
   message: string;
   paper_id: number | null;

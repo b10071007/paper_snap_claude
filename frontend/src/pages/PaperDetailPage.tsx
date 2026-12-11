@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { getPaper } from "../api/client";
+import CitationBadge from "../components/CitationBadge";
 import Icon from "../components/Icon";
 import Markdown from "../components/Markdown";
 import SourceBadge from "../components/SourceBadge";
@@ -35,6 +36,7 @@ export default function PaperDetailPage() {
           <SourceBadge source={paper.source} />
           <span className="mono">arXiv {paper.arxiv_id}</span>
           <span>發表於 {formatDate(paper.published_at)}</span>
+          <CitationBadge paper={paper} long />
         </div>
         <h1 className="detail-title">{paper.title}</h1>
         <p className="authors">{paper.authors.join(", ")}</p>
@@ -44,6 +46,14 @@ export default function PaperDetailPage() {
           </a>
           <a className="btn" href={paper.pdf_url} target="_blank" rel="noreferrer">
             <Icon name="file" /> PDF 全文
+          </a>
+          <a
+            className="btn"
+            href={`https://api.semanticscholar.org/arXiv:${paper.arxiv_id}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Icon name="quote" /> 引用列表
           </a>
           {paper.categories.map((c) => (
             <span key={c} className="tag">

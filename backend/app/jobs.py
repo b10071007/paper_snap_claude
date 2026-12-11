@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.models import ClassicPaper, JobRun, Paper
-from app.services import arxiv_client
+from app.services import arxiv_client, citations
 from app.services.arxiv_client import ArxivPaper
 from app.services.summarizer import Summarizer, SummarizerError, get_summarizer
 
@@ -90,6 +90,7 @@ def _summarize_and_store(
     )
     session.add(row)
     session.flush()
+    _update_citations(session, [row], settings, quiet=True)
     return row
 
 
@@ -238,3 +239,56 @@ def resummarize_paper(
     row.summarizer_model = summarizer.model_name
     session.commit()
     return row
+
+
+# ---------- citation counts ----------
+
+
+def _update_citations(
+    session: Session, papers: list[Paper], settings: Settings, quiet: bool = False
+) -> int:
+    """Store Semantic Scholar counts on the given papers; returns how many it knew.
+
+    quiet=True (used right after summarizing) logs failures instead of raising, so a citation
+    lookup never fails the summary job; the daily refresh fills the gap.
+    """
+    key = settings.semantic_scholar_api_key
+    try:
+        found = citations.fetch_citations(
+            [p.arxiv_id for p in papers], key.get_secret_value() if key else None
+        )
+    except citations.CitationError as e:
+        if not quiet:
+            raise
+        logger.warning("Citation lookup skipped: %s", e)
+        return 0
+    now = datetime.now(UTC)
+    for p in papers:
+        c = found.get(p.arxiv_id)
+        p.citation_count = c.count if c else None
+        p.influential_citation_count = c.influential if c else None
+        p.citations_updated_at = now
+    return len(found)
+
+
+def refresh_citations(session: Session, settings: Settings | None = None) -> JobRun:
+    """Refresh the citation counts of every stored paper. No Claude calls; safe to run anytime."""
+    settings = settings or get_settings()
+    run = JobRun(job="citations", status="running", started_at=datetime.now(UTC))
+    papers = list(session.scalars(select(Paper)))
+    try:
+        known = _update_citations(session, papers, settings)
+        run.status = "success" if papers else "skipped"
+        run.message = (
+            f"已更新 {len(papers)} 篇，其中 {known} 篇在 Semantic Scholar 有資料"
+            if papers
+            else "還沒有論文"
+        )
+    except citations.CitationError as e:
+        session.rollback()
+        run.status, run.message = "failed", str(e)
+    run.finished_at = datetime.now(UTC)
+    session.add(run)
+    session.commit()
+    logger.info("Job citations: %s %s", run.status, run.message)
+    return run

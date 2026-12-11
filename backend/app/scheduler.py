@@ -7,7 +7,7 @@ from apscheduler.triggers.cron import CronTrigger
 
 from app.core.config import Settings
 from app.db import get_sessionmaker
-from app.jobs import run_classic_job, run_latest_job
+from app.jobs import refresh_citations, run_classic_job, run_latest_job
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +20,11 @@ def _latest() -> None:
 def _classic() -> None:
     with get_sessionmaker()() as session:
         run_classic_job(session)
+
+
+def _citations() -> None:
+    with get_sessionmaker()() as session:
+        refresh_citations(session)
 
 
 def create_scheduler(settings: Settings) -> BackgroundScheduler:
@@ -37,6 +42,12 @@ def create_scheduler(settings: Settings) -> BackgroundScheduler:
         _classic,
         CronTrigger.from_crontab(settings.classic_job_cron, timezone=tz),
         id="classic",
+        **opts,
+    )
+    scheduler.add_job(
+        _citations,
+        CronTrigger.from_crontab(settings.citations_job_cron, timezone=tz),
+        id="citations",
         **opts,
     )
     return scheduler

@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.config import Settings
 from app.db import init_db
-from app.services import arxiv_client
+from app.services import arxiv_client, citations
 from app.services.arxiv_client import ArxivPaper
 from app.services.summarizer import MockSummarizer
 
@@ -47,8 +47,9 @@ def summarizer() -> MockSummarizer:
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
-    """Tests never touch arXiv: stub every network function (tests override as needed)."""
+    """Tests never touch arXiv or Semantic Scholar: stub every network call (tests override)."""
     monkeypatch.setattr(arxiv_client, "iter_latest", lambda cats, limit=50: iter([]))
     monkeypatch.setattr(arxiv_client, "find_by_title", lambda title: None)
     monkeypatch.setattr(arxiv_client, "get_by_id", lambda arxiv_id: None)
     monkeypatch.setattr(arxiv_client, "download_pdf", lambda url, max_bytes: b"%PDF-1.4 fake")
+    monkeypatch.setattr(citations, "fetch_citations", lambda ids, api_key=None: {})

@@ -37,6 +37,9 @@ class PaperListItem(BaseModel):
     source: str
     tldr: str | None = None
     created_at: UTCDateTime
+    citation_count: int | None = None
+    influential_citation_count: int | None = None
+    citations_updated_at: UTCDateTime | None = None
 
 
 class PaperDetail(PaperListItem):

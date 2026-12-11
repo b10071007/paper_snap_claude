@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     scheduler_timezone: str = "Asia/Taipei"
     latest_job_cron: str = "0 9 * * *"
     classic_job_cron: str = "30 9 * * *"
+    citations_job_cron: str = "0 10 * * *"
+
+    # Semantic Scholar works without a key (shared, rate-limited pool); a key raises the limit.
+    semantic_scholar_api_key: SecretStr | None = None
 
 
 @lru_cache

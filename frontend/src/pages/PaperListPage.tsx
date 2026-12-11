@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getClassics, listPapers } from "../api/client";
+import CitationBadge from "../components/CitationBadge";
 import Icon from "../components/Icon";
 import Markdown from "../components/Markdown";
 import SourceBadge from "../components/SourceBadge";
 import { formatDate, useAsync } from "../hooks";
-import type { PaperListItem, Source } from "../types";
+import type { PaperListItem, PaperSort, Source } from "../types";
 
 const TABS: { value: Source | ""; label: string }[] = [
   { value: "", label: "全部" },
@@ -20,11 +21,12 @@ export default function PaperListPage() {
   const source = (params.get("source") as Source | null) ?? undefined;
   const q = params.get("q") ?? "";
   const page = Number(params.get("page") ?? 1);
+  const sort: PaperSort = params.get("sort") === "citations" ? "citations" : "added";
   const [draft, setDraft] = useState(q);
 
   const { data, error, loading } = useAsync(
-    () => listPapers({ source, q: q || undefined, page, pageSize: PAGE_SIZE }),
-    [source, q, page],
+    () => listPapers({ source, q: q || undefined, page, pageSize: PAGE_SIZE, sort }),
+    [source, q, page, sort],
   );
 
   const update = (next: Record<string, string | undefined>) => {
@@ -61,6 +63,19 @@ export default function PaperListPage() {
             </button>
           ))}
         </div>
+        <label className="sort-select">
+          <Icon name="sort" size={14} />
+          <select
+            value={sort}
+            onChange={(e) =>
+              update({ sort: e.target.value === "citations" ? "citations" : undefined, page: undefined })
+            }
+            aria-label="排序"
+          >
+            <option value="added">最新收錄</option>
+            <option value="citations">引用最多</option>
+          </select>
+        </label>
         <form onSubmit={onSearch} className="search">
           <Icon name="search" />
           <input
@@ -161,6 +176,7 @@ function PaperCard({ paper: p }: { paper: PaperListItem }) {
           <SourceBadge source={p.source} />
           <span className="mono">arXiv {p.arxiv_id}</span>
           {p.published_at && <span>發表於 {formatDate(p.published_at)}</span>}
+          <CitationBadge paper={p} />
         </div>
         <Link to={`/papers/${p.id}`} className="paper-title stretched">
           {p.title}

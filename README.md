@@ -43,9 +43,11 @@ PDF 以 document block 直接交給 Claude 讀；PDF 超過 `MAX_PDF_BYTES` 或�
 |---|---|---|
 | `LATEST_JOB_CRON` | `0 9 * * *` | 每日最新論文 |
 | `CLASSIC_JOB_CRON` | `30 9 * * *` | 365 經典 |
+| `CITATIONS_JOB_CRON` | `0 10 * * *` | 更新所有論文的被引用次數（Semantic Scholar，不呼叫 Claude） |
 | `SCHEDULER_TIMEZONE` | `Asia/Taipei` | |
 
-每個 job 一天只會成功執行一次（重複觸發會 skip）；前端或 API 的「立即執行」會強制執行。
+兩個摘要 job 一天只會成功執行一次（重複觸發會 skip）；前端或 API 的「立即執行」會強制執行。
+被引用次數來自 [Semantic Scholar](https://www.semanticscholar.org/product/api)，不需要 API key（共用額度，偶爾會被限流，job 會自動重試）；有 key 的話設 `SEMANTIC_SCHOLAR_API_KEY` 可提高額度。新論文摘要完成時也會順便查一次。
 經典論文摘要失敗會重試，連續 3 次失敗標記為 `failed`；arXiv 找不到標記為 `not_found`。這兩種都可以在前端按「重試」放回佇列。
 
 若要用多個 worker 跑 API，請設 `SCHEDULER_ENABLED=false`，改用系統排程（cron / Windows 工作排程器）呼叫：
@@ -54,17 +56,25 @@ PDF 以 document block 直接交給 Claude 讀；PDF 超過 `MAX_PDF_BYTES` 或�
 cd backend
 uv run python -m app.cli latest
 uv run python -m app.cli classic
+uv run python -m app.cli citations
+```
+
+改了摘要 prompt 後，可以重新摘要已收錄的論文（每篇一次 Claude 呼叫）：
+
+```bash
+uv run python -m app.cli resummarize 3 5     # 指定 id
+uv run python -m app.cli resummarize --all
 ```
 
 ## API
 
 | Method | Path | 說明 |
 |---|---|---|
-| GET | `/api/papers?source=latest\|classic&q=&page=&page_size=` | 論文清單 |
+| GET | `/api/papers?source=latest\|classic&q=&page=&page_size=&sort=added\|citations` | 論文清單（可依引用次數排序） |
 | GET | `/api/papers/{id}` | 論文與摘要 |
 | GET | `/api/classics` | 365 經典清單與進度 |
 | POST | `/api/classics/{position}/retry` | 把失敗的經典論文放回佇列 |
-| POST | `/api/jobs/{latest\|classic}/run` | 立即執行 job |
+| POST | `/api/jobs/{latest\|classic\|citations}/run` | 立即執行 job |
 | GET | `/api/jobs/runs` | 執行紀錄 |
 
 互動文件：http://localhost:8000/docs

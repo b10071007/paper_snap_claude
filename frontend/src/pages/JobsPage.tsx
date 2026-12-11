@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { listRuns, runJob } from "../api/client";
 import Icon, { type IconName } from "../components/Icon";
 import { formatDateTime, useAsync } from "../hooks";
-import type { JobRun, Source } from "../types";
+import type { JobName, JobRun } from "../types";
 
-const JOBS: { job: Source; label: string; icon: IconName; desc: string }[] = [
+const JOBS: { job: JobName; label: string; icon: IconName; desc: string }[] = [
   {
     job: "latest",
     label: "每日最新論文",
@@ -18,8 +18,18 @@ const JOBS: { job: Source; label: string; icon: IconName; desc: string }[] = [
     icon: "book",
     desc: "依清單順序取下一篇待讀的經典，在 arXiv 上比對標題後讀全文。",
   },
+  {
+    job: "citations",
+    label: "更新引用次數",
+    icon: "quote",
+    desc: "向 Semantic Scholar 查詢所有已收錄論文的被引用次數。不會呼叫 Claude，幾秒內完成。",
+  },
 ];
-const JOB_LABEL: Record<Source, string> = { latest: "每日最新", classic: "365 經典" };
+const JOB_LABEL: Record<JobName, string> = {
+  latest: "每日最新",
+  classic: "365 經典",
+  citations: "引用次數",
+};
 const STATUS_LABEL: Record<JobRun["status"], string> = {
   success: "成功",
   skipped: "略過",
@@ -28,10 +38,10 @@ const STATUS_LABEL: Record<JobRun["status"], string> = {
 
 export default function JobsPage() {
   const { data: runs, error, reload } = useAsync(listRuns, []);
-  const [running, setRunning] = useState<Source | null>(null);
+  const [running, setRunning] = useState<JobName | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const trigger = async (job: Source) => {
+  const trigger = async (job: JobName) => {
     setRunning(job);
     setNotice(null);
     try {
@@ -54,8 +64,8 @@ export default function JobsPage() {
         <p className="eyebrow">自動化</p>
         <h1 className="page-title">排程</h1>
         <p className="muted">
-          兩個 job 每天各自動執行一次（時間見 backend/.env）。也可以在這裡立刻執行；讀 PDF
-          加摘要大約要一兩分鐘，每次都會呼叫 Claude API。
+          三個 job 每天各自動執行一次（時間見 backend/.env）。也可以在這裡立刻執行；兩個摘要 job
+          讀 PDF 加摘要大約要一兩分鐘，每次都會呼叫 Claude API。
         </p>
       </div>
 

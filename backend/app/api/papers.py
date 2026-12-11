@@ -25,6 +25,7 @@ def list_papers(
     q: Annotated[str | None, Query(max_length=200)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    sort: Literal["added", "citations"] = "added",
 ) -> PaperPage:
     stmt = select(Paper)
     if source:
@@ -33,10 +34,11 @@ def list_papers(
         like = f"%{q}%"
         stmt = stmt.where(or_(Paper.title.ilike(like), Paper.abstract.ilike(like)))
     total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    order = [Paper.created_at.desc(), Paper.id.desc()]
+    if sort == "citations":
+        order.insert(0, Paper.citation_count.desc().nulls_last())
     rows = session.scalars(
-        stmt.order_by(Paper.created_at.desc(), Paper.id.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
+        stmt.order_by(*order).offset((page - 1) * page_size).limit(page_size)
     ).all()
     return PaperPage(
         items=[_list_item(p) for p in rows], total=total, page=page, page_size=page_size

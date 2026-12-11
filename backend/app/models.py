@@ -37,6 +37,11 @@ class Paper(Base):
         DateTime(timezone=True), default=utcnow, index=True
     )
 
+    # From Semantic Scholar, refreshed daily. None until fetched, or when it doesn't know the paper.
+    citation_count: Mapped[int | None] = mapped_column(Integer)
+    influential_citation_count: Mapped[int | None] = mapped_column(Integer)
+    citations_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
 
 class ClassicPaper(Base):
     """One entry of the curated 365-classics reading list, seeded from data/classic_papers.json."""
@@ -64,7 +69,7 @@ class JobRun(Base):
     __tablename__ = "job_runs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    job: Mapped[str] = mapped_column(String(16), index=True)  # latest | classic
+    job: Mapped[str] = mapped_column(String(16), index=True)  # latest | classic | citations
     status: Mapped[str] = mapped_column(String(16))  # success | skipped | failed
     message: Mapped[str] = mapped_column(Text, default="")
     paper_id: Mapped[int | None] = mapped_column(ForeignKey("papers.id"))
