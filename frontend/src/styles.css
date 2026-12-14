@@ -443,6 +443,10 @@ button:disabled {
   --accent-color: #5b4bb7;
   --accent-bg: #eeebfa;
 }
+.accent-facebook {
+  --accent-color: #1d5fbf;
+  --accent-bg: #e4edfa;
+}
 .citations {
   display: inline-flex;
   align-items: center;

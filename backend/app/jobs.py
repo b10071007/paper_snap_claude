@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.models import ClassicPaper, JobRun, Paper
-from app.services import arxiv_client, citations
+from app.services import arxiv_client, citations, facebook
 from app.services.arxiv_client import ArxivPaper
 from app.services.summarizer import Summarizer, SummarizerError, get_summarizer
 
@@ -292,3 +292,74 @@ def refresh_citations(session: Session, settings: Settings | None = None) -> Job
     session.commit()
     logger.info("Job citations: %s %s", run.status, run.message)
     return run
+
+
+# ---------- Facebook Page posts ----------
+
+
+def paper_link(paper: Paper, settings: Settings) -> str:
+    """Where a post sends readers: the site's paper page if SITE_URL is set, else arXiv."""
+    if settings.site_url:
+        return f"{settings.site_url.rstrip('/')}/papers/{paper.id}"
+    return paper.abs_url or f"https://arxiv.org/abs/{paper.arxiv_id}"
+
+
+def next_facebook_paper(session: Session) -> Paper | None:
+    """The newest summarized paper not posted yet."""
+    unposted = session.scalars(
+        select(Paper)
+        .where(Paper.fb_post_id.is_(None))
+        .order_by(Paper.created_at.desc(), Paper.id.desc())
+    )
+    # A None summary is stored as JSON null, not SQL NULL, so filter it here.
+    return next((p for p in unposted if p.summary), None)
+
+
+def build_facebook_post(session: Session, paper: Paper, settings: Settings) -> str:
+    if paper.source == "classic":
+        entry = session.scalars(
+            select(ClassicPaper).where(ClassicPaper.paper_id == paper.id).limit(1)
+        ).first()
+        heading = f"365 經典論文 #{entry.position}" if entry else "經典論文"
+        year = entry.year if entry else (paper.published_at.year if paper.published_at else None)
+        title = f"{paper.title} ({year})" if year else paper.title
+    else:
+        heading, title = "每日最新 AI 論文", paper.title
+    return facebook.format_post(title, paper.summary or {}, paper_link(paper, settings), heading)
+
+
+def run_facebook_job(
+    session: Session, settings: Settings | None = None, paper_id: int | None = None
+) -> JobRun:
+    """Post one paper to the Facebook Page: the given one, or the newest not posted yet."""
+    settings = settings or get_settings()
+
+    def body() -> tuple[Paper | None, str]:
+        if not settings.facebook_enabled:
+            return None, "未設定 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN，略過"
+        if paper_id is None:
+            paper = next_facebook_paper(session)
+            if paper is None:
+                return None, "沒有尚未發佈的論文"
+        else:
+            paper = session.get(Paper, paper_id)
+            if paper is None or paper.summary is None:
+                raise JobError(f"找不到已摘要的論文 id={paper_id}")
+            if paper.fb_post_id:
+                raise JobError(f"#{paper_id} 已經發佈過（{paper.fb_post_id}）")
+        message = build_facebook_post(session, paper, settings)
+        try:
+            post_id = facebook.publish(
+                settings.facebook_page_id,
+                settings.facebook_page_token.get_secret_value(),
+                message,
+                paper_link(paper, settings),
+                settings.facebook_graph_version,
+            )
+        except facebook.FacebookError as e:
+            raise JobError(f"#{paper.id} {paper.title}：{e}") from e
+        paper.fb_post_id, paper.fb_posted_at = post_id, datetime.now(UTC)
+        return paper, f"{paper.title}（{post_id}）"
+
+    # force: no once-a-day guard; the cron decides how often to post.
+    return _run(session, "facebook", True, settings, body)

@@ -44,6 +44,20 @@ class Settings(BaseSettings):
     # Semantic Scholar works without a key (shared, rate-limited pool); a key raises the limit.
     semantic_scholar_api_key: SecretStr | None = None
 
+    # Facebook Page auto-posting. Off until both the page id and a Page access token are set.
+    facebook_page_id: str | None = None
+    facebook_page_token: SecretStr | None = None
+    facebook_graph_version: str = "v23.0"
+    # Each run posts one summarized, not yet posted paper (newest first).
+    facebook_post_cron: str = "0 12,20 * * *"
+    # Public site URL, e.g. https://papers.example.com: posts link to its paper page.
+    # Unset: posts link to the paper on arXiv.
+    site_url: str | None = None
+
+    @property
+    def facebook_enabled(self) -> bool:
+        return bool(self.facebook_page_id and self.facebook_page_token)
+
 
 @lru_cache
 def get_settings() -> Settings:

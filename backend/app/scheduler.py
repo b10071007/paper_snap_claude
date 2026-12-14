@@ -7,7 +7,7 @@ from apscheduler.triggers.cron import CronTrigger
 
 from app.core.config import Settings
 from app.db import get_sessionmaker
-from app.jobs import refresh_citations, run_classic_job, run_latest_job
+from app.jobs import refresh_citations, run_classic_job, run_facebook_job, run_latest_job
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +25,11 @@ def _classic() -> None:
 def _citations() -> None:
     with get_sessionmaker()() as session:
         refresh_citations(session)
+
+
+def _facebook() -> None:
+    with get_sessionmaker()() as session:
+        run_facebook_job(session)
 
 
 def create_scheduler(settings: Settings) -> BackgroundScheduler:
@@ -50,4 +55,11 @@ def create_scheduler(settings: Settings) -> BackgroundScheduler:
         id="citations",
         **opts,
     )
+    if settings.facebook_enabled:
+        scheduler.add_job(
+            _facebook,
+            CronTrigger.from_crontab(settings.facebook_post_cron, timezone=tz),
+            id="facebook",
+            **opts,
+        )
     return scheduler

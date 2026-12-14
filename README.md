@@ -44,6 +44,7 @@ PDF 以 document block 直接交給 Claude 讀；PDF 超過 `MAX_PDF_BYTES` 或�
 | `LATEST_JOB_CRON` | `0 9 * * *` | 每日最新論文 |
 | `CLASSIC_JOB_CRON` | `30 9 * * *` | 365 經典 |
 | `CITATIONS_JOB_CRON` | `0 10 * * *` | 更新所有論文的被引用次數（Semantic Scholar，不呼叫 Claude） |
+| `FACEBOOK_POST_CRON` | `0 12,20 * * *` | 發一篇到 Facebook 粉專（有設定粉專 ID 與 token 才會啟用） |
 | `SCHEDULER_TIMEZONE` | `Asia/Taipei` | |
 
 兩個摘要 job 一天只會成功執行一次（重複觸發會 skip）；前端或 API 的「立即執行」會強制執行。
@@ -66,6 +67,20 @@ uv run python -m app.cli resummarize 3 5     # 指定 id
 uv run python -m app.cli resummarize --all
 ```
 
+### Facebook 粉專自動發文
+
+每次執行把「最新一篇已摘要、還沒發過」的論文發到粉專（`/{page-id}/feed`），貼文由現有摘要欄位組成（一句話、重點、為什麼重要、關鍵字 hashtag），Markdown 與 LaTeX 會轉成純文字。發過的論文記在 `papers.fb_post_id`，不會重複發。
+
+1. 在 [Meta for Developers](https://developers.facebook.com/) 建一個 App，用 Graph API Explorer 取得有 `pages_manage_posts`、`pages_read_engagement`、`pages_show_list` 權限的 user token。
+2. 換成 long-lived user token 後呼叫 `GET /me/accounts`，取得粉專的 Page access token（由 long-lived token 換出來的 page token 不會過期）。
+3. 在 `backend/.env` 設 `FACEBOOK_PAGE_ID`、`FACEBOOK_PAGE_TOKEN`；網站上線後設 `SITE_URL`，貼文就會連到網站的論文頁（否則連 arXiv）。
+
+```bash
+uv run python -m app.cli facebook --dry-run       # 只印出下一篇貼文，不發佈
+uv run python -m app.cli facebook                 # 發下一篇
+uv run python -m app.cli facebook --paper 12      # 發指定的論文
+```
+
 ## API
 
 | Method | Path | 說明 |
@@ -74,7 +89,7 @@ uv run python -m app.cli resummarize --all
 | GET | `/api/papers/{id}` | 論文與摘要 |
 | GET | `/api/classics` | 365 經典清單與進度 |
 | POST | `/api/classics/{position}/retry` | 把失敗的經典論文放回佇列 |
-| POST | `/api/jobs/{latest\|classic\|citations}/run` | 立即執行 job |
+| POST | `/api/jobs/{latest\|classic\|citations\|facebook}/run` | 立即執行 job |
 | GET | `/api/jobs/runs` | 執行紀錄 |
 
 互動文件：http://localhost:8000/docs

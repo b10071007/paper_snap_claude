@@ -42,6 +42,10 @@ class Paper(Base):
     influential_citation_count: Mapped[int | None] = mapped_column(Integer)
     citations_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Facebook Page post of this paper; None while not posted.
+    fb_post_id: Mapped[str | None] = mapped_column(String(64))
+    fb_posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
 
 class ClassicPaper(Base):
     """One entry of the curated 365-classics reading list, seeded from data/classic_papers.json."""

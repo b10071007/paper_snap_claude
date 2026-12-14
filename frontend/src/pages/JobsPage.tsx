@@ -24,11 +24,18 @@ const JOBS: { job: JobName; label: string; icon: IconName; desc: string }[] = [
     icon: "quote",
     desc: "向 Semantic Scholar 查詢所有已收錄論文的被引用次數。不會呼叫 Claude，幾秒內完成。",
   },
+  {
+    job: "facebook",
+    label: "發佈到 Facebook",
+    icon: "share",
+    desc: "把最新一篇還沒發過的摘要發到粉絲專頁。需在 backend/.env 設定粉專 ID 與 token，不會呼叫 Claude。",
+  },
 ];
 const JOB_LABEL: Record<JobName, string> = {
   latest: "每日最新",
   classic: "365 經典",
   citations: "引用次數",
+  facebook: "Facebook",
 };
 const STATUS_LABEL: Record<JobRun["status"], string> = {
   success: "成功",
@@ -64,7 +71,7 @@ export default function JobsPage() {
         <p className="eyebrow">自動化</p>
         <h1 className="page-title">排程</h1>
         <p className="muted">
-          三個 job 每天各自動執行一次（時間見 backend/.env）。也可以在這裡立刻執行；兩個摘要 job
+          各 job 依 backend/.env 的排程自動執行。也可以在這裡立刻執行；兩個摘要 job
           讀 PDF 加摘要大約要一兩分鐘，每次都會呼叫 Claude API。
         </p>
       </div>

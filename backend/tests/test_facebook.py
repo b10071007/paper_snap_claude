@@ -1,0 +1,186 @@
+from datetime import UTC, datetime, timedelta
+
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from app.jobs import build_facebook_post, next_facebook_paper, run_facebook_job
+from app.models import ClassicPaper, Paper
+from app.services import facebook
+from app.services.facebook import FacebookError, latex_to_text, markdown_to_text
+
+# The real function: conftest's autouse no_network fixture replaces the module attribute.
+real_publish = facebook.publish
+
+SUMMARY = {
+    "tldr": "用 **自注意力** 取代 RNN，複雜度 $O(n^2 \\cdot d)$。",
+    "problem": "p",
+    "method": "m",
+    "key_points": ["- 只用 attention", "BLEU 提升 $\\approx 2$ 分"],
+    "results": "r",
+    "limitations": "l",
+    "why_it_matters": "成為 [Transformer](https://x) 時代的基礎。",
+    "keywords": ["Transformer", "self-attention", "機器翻譯", "Transformer"],
+}
+
+
+@pytest.fixture
+def fb_settings(settings):
+    return settings.model_copy(
+        update={
+            "facebook_page_id": "123",
+            "facebook_page_token": SecretStr("tok"),
+            "site_url": None,
+        }
+    )
+
+
+def _paper(session, arxiv_id, *, source="latest", summary=SUMMARY, age_days=0, **kw):
+    p = Paper(
+        arxiv_id=arxiv_id,
+        title=f"Paper {arxiv_id}",
+        source=source,
+        summary=summary,
+        abs_url=f"https://arxiv.org/abs/{arxiv_id}",
+        created_at=datetime.now(UTC) - timedelta(days=age_days),
+        **kw,
+    )
+    session.add(p)
+    session.commit()
+    return p
+
+
+def _capture(monkeypatch, post_id="123_999"):
+    calls = []
+
+    def fake(page_id, token, message, link=None, version="v23.0"):
+        calls.append({"page_id": page_id, "token": token, "message": message, "link": link})
+        return post_id
+
+    monkeypatch.setattr(facebook, "publish", fake)
+    return calls
+
+
+# ---------- formatting ----------
+
+
+def test_latex_to_text():
+    assert latex_to_text(r"O(n^2 \cdot d)") == "O(n^2 · d)"
+    assert latex_to_text(r"\frac{QK^T}{\sqrt{d_k}}") == "(QK^T)/(√(d_k))"
+    assert latex_to_text(r"\mathcal{L} = \sum_i \alpha_i") == "L = Σ_i α_i"
+
+
+def test_markdown_to_text_strips_syntax_and_math():
+    md = (
+        "## 標題\n\n**粗體** 與 *斜體*、`code`、[連結](https://x)\n\n"
+        "- 項目 $\\beta$\n\n$$E = mc^2$$"
+    )
+    assert markdown_to_text(md) == "標題\n\n粗體 與 斜體、code、連結\n\n• 項目 β\n\nE = mc^2"
+
+
+def test_markdown_tables_and_dollar_amounts():
+    md = "| 模型 | BLEU |\n|---|:---:|\n| Base | 27.3 |\n\n花了 $5 和 $10"
+    assert markdown_to_text(md) == "模型 / BLEU\nBase / 27.3\n\n花了 $5 和 $10"
+
+
+def test_format_post(session, fb_settings):
+    paper = _paper(session, "1706.03762")
+    text = build_facebook_post(session, paper, fb_settings)
+    assert text.startswith("📄 每日最新 AI 論文｜Paper 1706.03762")
+    assert "【一句話】用 自注意力 取代 RNN，複雜度 O(n^2 · d)。" in text
+    assert "• 只用 attention\n• BLEU 提升 ≈ 2 分" in text
+    assert "💡 為什麼重要：成為 Transformer 時代的基礎。" in text
+    assert "🔗 完整摘要：https://arxiv.org/abs/1706.03762" in text
+    assert text.endswith("#Transformer #selfattention #機器翻譯")
+    assert "**" not in text and "$" not in text
+
+
+def test_classic_heading_and_site_link(session, fb_settings):
+    paper = _paper(session, "1706.03762", source="classic")
+    session.add(
+        ClassicPaper(
+            position=42, title="t", year=2017, topic="NLP", status="done", paper_id=paper.id
+        )
+    )
+    session.commit()
+    settings = fb_settings.model_copy(update={"site_url": "https://papers.example.com/"})
+    text = build_facebook_post(session, paper, settings)
+    assert text.startswith("📄 365 經典論文 #42｜Paper 1706.03762 (2017)")
+    assert f"https://papers.example.com/papers/{paper.id}" in text
+
+
+# ---------- job ----------
+
+
+def test_posts_newest_unposted_and_records_it(session, fb_settings, monkeypatch):
+    _paper(session, "old", age_days=3)
+    newest = _paper(session, "new", age_days=0)
+    _paper(session, "posted", age_days=-1, fb_post_id="x")  # newer, but already posted
+    _paper(session, "nosummary", age_days=-1, summary=None)
+    calls = _capture(monkeypatch)
+
+    run = run_facebook_job(session, fb_settings)
+
+    assert run.job == "facebook" and run.status == "success" and run.paper_id == newest.id
+    assert calls[0]["page_id"] == "123" and calls[0]["token"] == "tok"
+    assert calls[0]["link"] == "https://arxiv.org/abs/new"
+    assert newest.fb_post_id == "123_999" and newest.fb_posted_at is not None
+    assert next_facebook_paper(session).arxiv_id == "old"
+
+
+def test_skips_when_not_configured_or_nothing_left(session, settings, fb_settings, monkeypatch):
+    _paper(session, "a")
+    calls = _capture(monkeypatch)
+    run = run_facebook_job(session, settings)  # no page id / token
+    assert run.status == "skipped" and "FACEBOOK_PAGE_ID" in run.message
+    run_facebook_job(session, fb_settings)
+    run = run_facebook_job(session, fb_settings)
+    assert run.status == "skipped" and len(calls) == 1
+
+
+def test_specific_paper_and_already_posted(session, fb_settings, monkeypatch):
+    first = _paper(session, "a", age_days=1)
+    _paper(session, "b")
+    _capture(monkeypatch)
+    assert run_facebook_job(session, fb_settings, paper_id=first.id).paper_id == first.id
+    run = run_facebook_job(session, fb_settings, paper_id=first.id)
+    assert run.status == "failed" and "已經發佈過" in run.message
+
+
+def test_publish_failure_leaves_paper_unposted(session, fb_settings, monkeypatch):
+    paper = _paper(session, "a")
+
+    def boom(*args, **kwargs):
+        raise FacebookError("Facebook 發文失敗（Invalid OAuth access token）")
+
+    monkeypatch.setattr(facebook, "publish", boom)
+    run = run_facebook_job(session, fb_settings)
+    assert run.status == "failed" and "Invalid OAuth" in run.message
+    session.refresh(paper)
+    assert paper.fb_post_id is None
+
+
+# ---------- Graph API client ----------
+
+
+def test_publish_request_and_errors(monkeypatch):
+    seen = {}
+
+    def fake_post(url, data, timeout):
+        seen.update(url=url, data=data)
+        return httpx.Response(200, json={"id": "123_456"})
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    assert real_publish("123", "tok", "hi", "https://x", "v23.0") == "123_456"
+    assert seen["url"] == "https://graph.facebook.com/v23.0/123/feed"
+    assert seen["data"] == {"message": "hi", "access_token": "tok", "link": "https://x"}
+
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda url, data, timeout: httpx.Response(
+            400, json={"error": {"message": "Invalid OAuth access token."}}
+        ),
+    )
+    with pytest.raises(FacebookError, match="Invalid OAuth"):
+        real_publish("123", "tok", "hi")

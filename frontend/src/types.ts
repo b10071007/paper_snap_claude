@@ -1,7 +1,7 @@
 // Mirrors backend/app/schemas.py. Change both together.
 
 export type Source = "latest" | "classic";
-export type JobName = Source | "citations";
+export type JobName = Source | "citations" | "facebook";
 export type PaperSort = "added" | "citations";
 
 export interface PaperSummary {

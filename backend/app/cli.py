@@ -5,6 +5,8 @@ uv run python -m app.cli classic [--force]
 uv run python -m app.cli citations          # refresh citation counts (Semantic Scholar)
 uv run python -m app.cli resummarize 3 5   # summarize stored papers again, e.g. after a
 uv run python -m app.cli resummarize --all  # prompt change (calls the summarizer each time)
+uv run python -m app.cli facebook --dry-run      # print the next Facebook post, post nothing
+uv run python -m app.cli facebook [--paper 12]   # post the next (or the given) paper
 """
 
 import argparse
@@ -13,12 +15,16 @@ import sys
 
 from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.db import get_sessionmaker, init_db
 from app.jobs import (
     JobError,
+    build_facebook_post,
+    next_facebook_paper,
     refresh_citations,
     resummarize_paper,
     run_classic_job,
+    run_facebook_job,
     run_latest_job,
     seed_classics,
 )
@@ -36,6 +42,9 @@ def main() -> int:
     p = sub.add_parser("resummarize", help="summarize stored papers again (calls the summarizer)")
     p.add_argument("ids", nargs="*", type=int, help="paper ids")
     p.add_argument("--all", action="store_true", help="every stored paper")
+    p = sub.add_parser("facebook", help="post one paper to the Facebook Page")
+    p.add_argument("--paper", type=int, help="paper id (default: newest not posted yet)")
+    p.add_argument("--dry-run", action="store_true", help="print the post, publish nothing")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -43,8 +52,12 @@ def main() -> int:
     with get_sessionmaker()() as session:
         if args.command == "resummarize":
             return _resummarize(session, args, parser)
+        if args.command == "facebook" and args.dry_run:
+            return _facebook_dry_run(session, args.paper)
         if args.command == "citations":
             run = refresh_citations(session)
+        elif args.command == "facebook":
+            run = run_facebook_job(session, paper_id=args.paper)
         else:
             seed_classics(session)
             runner = run_latest_job if args.command == "latest" else run_classic_job
@@ -67,6 +80,19 @@ def _resummarize(session, args, parser) -> int:
             failed += 1
             print(f"#{paper_id} failed — {e}")
     return 1 if failed else 0
+
+
+def _facebook_dry_run(session, paper_id: int | None) -> int:
+    settings = get_settings()
+    paper = session.get(Paper, paper_id) if paper_id else next_facebook_paper(session)
+    if paper is None or paper.summary is None:
+        print("沒有可發佈的論文" if paper_id is None else f"找不到已摘要的論文 id={paper_id}")
+        return 1
+    print(f"--- #{paper.id} {paper.arxiv_id}（dry run，不會發佈）---\n")
+    print(build_facebook_post(session, paper, settings))
+    if not settings.facebook_enabled:
+        print("\n（注意：尚未設定 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN）")
+    return 0
 
 
 if __name__ == "__main__":

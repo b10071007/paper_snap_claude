@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.jobs import refresh_citations, run_classic_job, run_latest_job
+from app.jobs import refresh_citations, run_classic_job, run_facebook_job, run_latest_job
 from app.models import ClassicPaper, JobRun
 from app.schemas import JobRunOut
 
@@ -19,10 +19,14 @@ def list_runs(session: SessionDep, limit: int = 50) -> list[JobRun]:
 
 
 @router.post("/jobs/{job}/run", response_model=JobRunOut)
-def trigger_job(job: Literal["latest", "classic", "citations"], session: SessionDep) -> JobRun:
+def trigger_job(
+    job: Literal["latest", "classic", "citations", "facebook"], session: SessionDep
+) -> JobRun:
     """Run a job now, even if it already ran today. Blocks until it finishes."""
     if job == "citations":
         return refresh_citations(session)
+    if job == "facebook":
+        return run_facebook_job(session)
     runner = run_latest_job if job == "latest" else run_classic_job
     return runner(session, force=True)
 
