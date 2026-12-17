@@ -14,7 +14,7 @@ backend/                     Python 3.12, uv 管理
   app/api/                   papers.py（清單/詳情/經典進度）、jobs.py（手動觸發/紀錄/重試）
   app/services/arxiv_client.py  arXiv 搜尋、標題比對、PDF 下載
   app/services/citations.py     Semantic Scholar 批次查被引用次數（refresh_citations job 每日更新）
-  app/services/facebook.py      粉專發文（Graph API）、摘要 Markdown/LaTeX 轉純文字貼文
+  app/services/facebook.py      粉專發文（Graph API，或 webhook 例如 Make）、摘要 Markdown/LaTeX 轉純文字貼文
   app/services/summarizer.py    ClaudeSummarizer（messages.parse + PDF document block）、MockSummarizer
   app/models.py              Paper、ClassicPaper、JobRun
   app/schemas.py             Pydantic 模型；PaperSummary 同時是 LLM 的 structured output schema

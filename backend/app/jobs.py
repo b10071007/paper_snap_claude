@@ -344,7 +344,10 @@ def run_facebook_job(
 
     def body() -> tuple[Paper | None, str]:
         if not settings.facebook_enabled:
-            return None, "未設定 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN，略過"
+            return (
+                None,
+                "未設定 FACEBOOK_WEBHOOK_URL 或 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN，略過",
+            )
         if paper_id is None:
             paper = next_facebook_paper(session)
             if paper is None:
@@ -357,14 +360,20 @@ def run_facebook_job(
                 raise JobError(f"#{paper_id} 已經發佈過（{paper.fb_post_id}），要重發請加 --repost")
         old_post_id = paper.fb_post_id
         message = build_facebook_post(session, paper, settings)
+        link = paper_link(paper, settings)
         try:
-            post_id = facebook.publish(
-                settings.facebook_page_id,
-                settings.facebook_page_token.get_secret_value(),
-                message,
-                paper_link(paper, settings),
-                settings.facebook_graph_version,
-            )
+            if settings.facebook_webhook_url:
+                post_id = facebook.publish_via_webhook(
+                    settings.facebook_webhook_url.get_secret_value(), message, link
+                )
+            else:
+                post_id = facebook.publish(
+                    settings.facebook_page_id,
+                    settings.facebook_page_token.get_secret_value(),
+                    message,
+                    link,
+                    settings.facebook_graph_version,
+                )
         except facebook.FacebookError as e:
             raise JobError(f"#{paper.id} {paper.title}：{e}") from e
         paper.fb_post_id, paper.fb_posted_at = post_id, datetime.now(UTC)

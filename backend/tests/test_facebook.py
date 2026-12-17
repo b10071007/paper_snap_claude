@@ -11,6 +11,7 @@ from app.services.facebook import FacebookError, latex_to_text, markdown_to_text
 
 # The real function: conftest's autouse no_network fixture replaces the module attribute.
 real_publish = facebook.publish
+real_publish_via_webhook = facebook.publish_via_webhook
 
 SUMMARY = {
     "tldr": "用 **自注意力** 取代 RNN，複雜度 $O(n^2 \\cdot d)$。",
@@ -192,3 +193,51 @@ def test_publish_request_and_errors(monkeypatch):
     )
     with pytest.raises(FacebookError, match="Invalid OAuth"):
         real_publish("123", "tok", "hi")
+
+
+# ---------- webhook (e.g. Make) ----------
+
+
+def test_webhook_takes_precedence(session, fb_settings, monkeypatch):
+    paper = _paper(session, "a")
+    settings = fb_settings.model_copy(
+        update={"facebook_webhook_url": SecretStr("https://hook.example/abc")}
+    )
+    calls = []
+
+    def fake(url, message, link=None):
+        calls.append((url, link))
+        return "123_777"
+
+    monkeypatch.setattr(facebook, "publish_via_webhook", fake)
+    run = run_facebook_job(session, settings)
+    assert run.status == "success" and paper.fb_post_id == "123_777"
+    assert calls == [("https://hook.example/abc", "https://arxiv.org/abs/a")]
+
+
+def test_webhook_only_is_enabled(settings):
+    assert not settings.facebook_enabled
+    with_hook = settings.model_copy(update={"facebook_webhook_url": SecretStr("https://h")})
+    assert with_hook.facebook_enabled
+
+
+def test_publish_via_webhook_responses(monkeypatch):
+    seen = {}
+
+    def reply(response):
+        def fake_post(url, json, timeout):
+            seen.update(url=url, json=json)
+            return response
+
+        monkeypatch.setattr(httpx, "post", fake_post)
+
+    reply(httpx.Response(200, json={"id": "123_456"}))
+    assert real_publish_via_webhook("https://h", "hi", "https://x") == "123_456"
+    assert seen == {"url": "https://h", "json": {"message": "hi", "link": "https://x"}}
+
+    reply(httpx.Response(200, text="Accepted"))  # Make without a Webhook response module
+    assert real_publish_via_webhook("https://h", "hi").startswith("webhook:")
+
+    reply(httpx.Response(410, text="There is no scenario listening for this webhook."))
+    with pytest.raises(FacebookError, match="HTTP 410"):
+        real_publish_via_webhook("https://h", "hi")

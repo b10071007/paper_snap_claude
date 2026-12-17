@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -37,6 +38,30 @@ def publish(
         detail = err.get("message") or f"HTTP {resp.status_code}"
         raise FacebookError(f"Facebook 發文失敗（{detail}）")
     return body["id"]
+
+
+def publish_via_webhook(url: str, message: str, link: str | None = None) -> str:
+    """Hand the post to a webhook (e.g. Make) that publishes it; return the post id it reports.
+
+    The webhook should reply with JSON {"id": "<post id>"}. If it replies 2xx without an id
+    (e.g. Make's default "Accepted" when the scenario has no Webhook response module), the post
+    is recorded with a placeholder id. No retries, for the same reason as publish().
+    """
+    payload = {"message": message, "link": link or ""}
+    try:
+        resp = httpx.post(url, json=payload, timeout=60)
+    except httpx.HTTPError as e:
+        raise FacebookError(f"Webhook 發文失敗（{type(e).__name__}）") from e
+    if not resp.is_success:
+        raise FacebookError(f"Webhook 發文失敗（HTTP {resp.status_code}: {resp.text[:200]}）")
+    try:
+        body = resp.json()
+    except ValueError:
+        body = None
+    post_id = body.get("id") if isinstance(body, dict) else None
+    if post_id:
+        return str(post_id)
+    return f"webhook:{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
 
 
 # ---------- formatting ----------

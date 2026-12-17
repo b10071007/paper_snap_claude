@@ -58,3 +58,4 @@ def no_network(monkeypatch):
         raise AssertionError("tests must stub facebook.publish explicitly")
 
     monkeypatch.setattr(facebook, "publish", no_facebook)
+    monkeypatch.setattr(facebook, "publish_via_webhook", no_facebook)

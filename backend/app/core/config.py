@@ -44,7 +44,12 @@ class Settings(BaseSettings):
     # Semantic Scholar works without a key (shared, rate-limited pool); a key raises the limit.
     semantic_scholar_api_key: SecretStr | None = None
 
-    # Facebook Page auto-posting. Off until both the page id and a Page access token are set.
+    # Facebook Page auto-posting, one of two ways (off until one is configured):
+    # - a webhook (e.g. a Make scenario that posts to the Page with its own reviewed Meta app);
+    #   it receives JSON {"message", "link"} and should answer {"id": "<post id>"}.
+    #   Takes precedence over the Graph API settings below. Secret: anyone with it can post.
+    facebook_webhook_url: SecretStr | None = None
+    # - the Graph API with your own Meta app: Page id and a Page access token.
     facebook_page_id: str | None = None
     facebook_page_token: SecretStr | None = None
     facebook_graph_version: str = "v23.0"
@@ -56,7 +61,9 @@ class Settings(BaseSettings):
 
     @property
     def facebook_enabled(self) -> bool:
-        return bool(self.facebook_page_id and self.facebook_page_token)
+        return bool(
+            self.facebook_webhook_url or (self.facebook_page_id and self.facebook_page_token)
+        )
 
 
 @lru_cache

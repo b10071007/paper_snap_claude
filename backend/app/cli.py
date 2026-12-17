@@ -98,7 +98,9 @@ def _facebook_dry_run(session, paper_id: int | None) -> int:
     print(f"--- #{paper.id} {paper.arxiv_id}（dry run，不會發佈）---\n")
     print(build_facebook_post(session, paper, settings))
     if not settings.facebook_enabled:
-        print("\n（注意：尚未設定 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN）")
+        print("\n（注意：尚未設定 FACEBOOK_WEBHOOK_URL 或 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN）")
+    elif settings.facebook_webhook_url:
+        print("\n（發文方式：webhook）")
     return 0
 
 

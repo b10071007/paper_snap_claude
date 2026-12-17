@@ -69,11 +69,23 @@ uv run python -m app.cli resummarize --all
 
 ### Facebook 粉專自動發文
 
-每次執行把「最新一篇已摘要、還沒發過」的論文發到粉專（`/{page-id}/feed`），貼文由現有摘要欄位組成（一句話、重點、為什麼重要、關鍵字 hashtag），Markdown 與 LaTeX 會轉成純文字。發過的論文記在 `papers.fb_post_id`，不會重複發。
+每次執行把「最新一篇已摘要、還沒發過」的論文發到粉專，貼文由現有摘要欄位組成（一句話、重點、為什麼重要、關鍵字 hashtag），Markdown 與 LaTeX 會轉成純文字。發過的論文記在 `papers.fb_post_id`，不會重複發。發文有兩種方式，設了 `FACEBOOK_WEBHOOK_URL` 就用 webhook。
+
+**方式 A：透過 Make（不需要自己的 Meta App 上線，也不需要商家驗證）**
+
+1. 在 [Make](https://www.make.com/) 建一個 Scenario：
+   - **Webhooks → Custom webhook**：取得 webhook 網址。後端會送 JSON `{"message": "...", "link": "..."}`。
+   - **Facebook Pages → Create a Post**：授權並選粉專；Message 對應 `message`、Link 對應 `link`。
+   - **Webhooks → Webhook response**：Status `200`，Body `{"id": "{{上一步的 Post ID}}"}`，讓後端記下貼文 ID（沒加這步也能發，但紀錄只會是 `webhook:時間`）。
+2. 把 Scenario 打開（Scheduling 設 Immediately），在 `backend/.env` 設 `FACEBOOK_WEBHOOK_URL`。這個網址等同發文權限，別外流。
+
+**方式 B：Graph API + 自己的 Meta App**（App 要切到上線模式，貼文別人才看得到；可能要求商家驗證）
 
 1. 在 [Meta for Developers](https://developers.facebook.com/) 建一個 App，用 Graph API Explorer 取得有 `pages_manage_posts`、`pages_read_engagement`、`pages_show_list` 權限的 user token。
 2. 換成 long-lived user token 後呼叫 `GET /me/accounts`，取得粉專的 Page access token（由 long-lived token 換出來的 page token 不會過期）。
-3. 在 `backend/.env` 設 `FACEBOOK_PAGE_ID`、`FACEBOOK_PAGE_TOKEN`；網站上線後設 `SITE_URL`，貼文就會連到網站的論文頁（否則連 arXiv）。
+3. 在 `backend/.env` 設 `FACEBOOK_PAGE_ID`、`FACEBOOK_PAGE_TOKEN`。
+
+網站上線後設 `SITE_URL`，貼文就會連到網站的論文頁（否則連 arXiv）。
 
 ```bash
 uv run python -m app.cli facebook --dry-run       # 只印出下一篇貼文，不發佈

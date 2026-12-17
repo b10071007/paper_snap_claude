@@ -28,7 +28,7 @@ const JOBS: { job: JobName; label: string; icon: IconName; desc: string }[] = [
     job: "facebook",
     label: "發佈到 Facebook",
     icon: "share",
-    desc: "把最新一篇還沒發過的摘要發到粉絲專頁。需在 backend/.env 設定粉專 ID 與 token，不會呼叫 Claude。",
+    desc: "把最新一篇還沒發過的摘要發到粉絲專頁。需在 backend/.env 設定 webhook 或粉專 token，不會呼叫 Claude。",
   },
 ];
 const JOB_LABEL: Record<JobName, string> = {
