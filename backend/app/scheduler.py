@@ -27,9 +27,14 @@ def _citations() -> None:
         refresh_citations(session)
 
 
-def _facebook() -> None:
+def _facebook_classic() -> None:
     with get_sessionmaker()() as session:
-        run_facebook_job(session)
+        run_facebook_job(session, source="classic")
+
+
+def _facebook_latest() -> None:
+    with get_sessionmaker()() as session:
+        run_facebook_job(session, source="latest")
 
 
 def create_scheduler(settings: Settings) -> BackgroundScheduler:
@@ -57,9 +62,15 @@ def create_scheduler(settings: Settings) -> BackgroundScheduler:
     )
     if settings.facebook_enabled:
         scheduler.add_job(
-            _facebook,
-            CronTrigger.from_crontab(settings.facebook_post_cron, timezone=tz),
-            id="facebook",
+            _facebook_classic,
+            CronTrigger.from_crontab(settings.facebook_classic_cron, timezone=tz),
+            id="facebook_classic",
+            **opts,
+        )
+        scheduler.add_job(
+            _facebook_latest,
+            CronTrigger.from_crontab(settings.facebook_latest_cron, timezone=tz),
+            id="facebook_latest",
             **opts,
         )
     return scheduler

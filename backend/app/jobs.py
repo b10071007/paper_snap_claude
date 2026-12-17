@@ -4,6 +4,7 @@ import json
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -305,15 +306,29 @@ def paper_link(paper: Paper, settings: Settings) -> str:
     return paper.abs_url or f"https://arxiv.org/abs/{paper.arxiv_id}"
 
 
-def next_facebook_paper(session: Session) -> Paper | None:
-    """The newest summarized paper not posted yet."""
-    unposted = session.scalars(
-        select(Paper)
-        .where(Paper.fb_post_id.is_(None))
-        .order_by(Paper.created_at.desc(), Paper.id.desc())
-    )
+PostSource = Literal["classic", "latest"]
+
+
+def next_facebook_paper(session: Session, source: PostSource | None = None) -> Paper | None:
+    """The next summarized paper not posted yet.
+
+    source="classic": the reading-list classic with the lowest position.
+    source="latest": the newest daily paper. None: the newest paper of either kind.
+    """
+    if source == "classic":
+        query = (
+            select(Paper)
+            .join(ClassicPaper, ClassicPaper.paper_id == Paper.id)
+            .where(Paper.fb_post_id.is_(None))
+            .order_by(ClassicPaper.position)
+        )
+    else:
+        query = select(Paper).where(Paper.fb_post_id.is_(None))
+        if source == "latest":
+            query = query.where(Paper.source == "latest")
+        query = query.order_by(Paper.created_at.desc(), Paper.id.desc())
     # A None summary is stored as JSON null, not SQL NULL, so filter it here.
-    return next((p for p in unposted if p.summary), None)
+    return next((p for p in session.scalars(query) if p.summary), None)
 
 
 def facebook_digest(
@@ -355,6 +370,7 @@ def run_facebook_job(
     paper_id: int | None = None,
     repost: bool = False,
     digester: Digester | None = None,
+    source: PostSource | None = None,
 ) -> JobRun:
     """Post one paper to the Facebook Page: the given one, or the newest not posted yet.
 
@@ -371,9 +387,10 @@ def run_facebook_job(
                 "未設定 FACEBOOK_WEBHOOK_URL 或 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN，略過",
             )
         if paper_id is None:
-            paper = next_facebook_paper(session)
+            paper = next_facebook_paper(session, source)
             if paper is None:
-                return None, "沒有尚未發佈的論文"
+                kind = {"classic": "經典", "latest": "每日最新"}.get(source or "", "")
+                return None, f"沒有尚未發佈的{kind}論文"
         else:
             paper = session.get(Paper, paper_id)
             if paper is None or paper.summary is None:

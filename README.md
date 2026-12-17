@@ -44,7 +44,8 @@ PDF 以 document block 直接交給 Claude 讀；PDF 超過 `MAX_PDF_BYTES` 或�
 | `LATEST_JOB_CRON` | `0 9 * * *` | 每日最新論文 |
 | `CLASSIC_JOB_CRON` | `30 9 * * *` | 365 經典 |
 | `CITATIONS_JOB_CRON` | `0 10 * * *` | 更新所有論文的被引用次數（Semantic Scholar，不呼叫 Claude） |
-| `FACEBOOK_POST_CRON` | `0 12,20 * * *` | 發一篇到 Facebook 粉專（有設定粉專 ID 與 token 才會啟用） |
+| `FACEBOOK_CLASSIC_CRON` | `0 12 * * *` | 依清單順序發下一篇經典論文到 Facebook 粉專（有設定 webhook 或粉專 token 才會啟用） |
+| `FACEBOOK_LATEST_CRON` | `0 20 * * *` | 發最新一篇還沒發過的每日論文到 Facebook 粉專 |
 | `SCHEDULER_TIMEZONE` | `Asia/Taipei` | |
 
 兩個摘要 job 一天只會成功執行一次（重複觸發會 skip）；前端或 API 的「立即執行」會強制執行。
@@ -69,7 +70,7 @@ uv run python -m app.cli resummarize --all
 
 ### Facebook 粉專自動發文
 
-每次執行把「最新一篇已摘要、還沒發過」的論文發到粉專。貼文架構是「[論文摘要] 1. 解決的問題 2. 方法 3. 結論」加上連結與關鍵字 hashtag；三段由 Claude 從已有的摘要濃縮成純文字（不重讀 PDF，模型與 effort 見 `FACEBOOK_DIGEST_MODEL`、`FACEBOOK_DIGEST_EFFORT`），每篇只濃縮一次並存在 `papers.fb_digest`。發過的論文記在 `papers.fb_post_id`，不會重複發。發文有兩種方式，設了 `FACEBOOK_WEBHOOK_URL` 就用 webhook。
+每天兩個時段各發一篇：中午發下一篇經典論文（依清單順序，不跳號），晚上發最新一篇還沒發過的每日論文；CLI 不加 `--source` 時發最新一篇（不分類）。貼文架構是「[論文摘要] 1. 解決的問題 2. 方法 3. 結論」加上連結與關鍵字 hashtag；三段由 Claude 從已有的摘要濃縮成純文字（不重讀 PDF，模型與 effort 見 `FACEBOOK_DIGEST_MODEL`、`FACEBOOK_DIGEST_EFFORT`），每篇只濃縮一次並存在 `papers.fb_digest`。發過的論文記在 `papers.fb_post_id`，不會重複發。發文有兩種方式，設了 `FACEBOOK_WEBHOOK_URL` 就用 webhook。
 
 **方式 A：透過 Make（不需要自己的 Meta App 上線，也不需要商家驗證）**
 
@@ -91,6 +92,7 @@ uv run python -m app.cli resummarize --all
 uv run python -m app.cli facebook --dry-run       # 只印出下一篇貼文，不發佈
 uv run python -m app.cli facebook                 # 發下一篇
 uv run python -m app.cli facebook --paper 12      # 發指定的論文
+uv run python -m app.cli facebook --source classic  # 發下一篇經典（或 latest：最新的每日論文）
 uv run python -m app.cli facebook --paper 12 --repost  # 重發已發過的論文（舊貼文請自己到粉專刪除）
 uv run python -m app.cli facebook --dry-run --paper 12 --redigest  # 不滿意濃縮結果時重新濃縮（呼叫一次 Claude）
 ```

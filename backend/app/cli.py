@@ -7,6 +7,7 @@ uv run python -m app.cli resummarize 3 5   # summarize stored papers again, e.g.
 uv run python -m app.cli resummarize --all  # prompt change (calls the summarizer each time)
 uv run python -m app.cli facebook --dry-run      # print the next Facebook post, post nothing
 uv run python -m app.cli facebook [--paper 12]   # post the next (or the given) paper
+uv run python -m app.cli facebook --source classic  # next classic in list order (or: latest)
 uv run python -m app.cli facebook --paper 12 --repost  # post a paper again (delete the old post
                                                        # on Facebook yourself)
 uv run python -m app.cli facebook --dry-run --paper 12 --redigest  # condense the post again
@@ -48,6 +49,11 @@ def main() -> int:
     p.add_argument("--all", action="store_true", help="every stored paper")
     p = sub.add_parser("facebook", help="post one paper to the Facebook Page")
     p.add_argument("--paper", type=int, help="paper id (default: newest not posted yet)")
+    p.add_argument(
+        "--source",
+        choices=["classic", "latest"],
+        help="without --paper: the next classic (list order) or the newest daily paper",
+    )
     p.add_argument("--dry-run", action="store_true", help="print the post, publish nothing")
     p.add_argument(
         "--repost", action="store_true", help="with --paper: post again even if already posted"
@@ -65,13 +71,15 @@ def main() -> int:
         if args.command == "facebook" and args.repost and args.paper is None:
             parser.error("facebook: --repost needs --paper")
         if args.command == "facebook" and args.dry_run:
-            return _facebook_dry_run(session, args.paper, args.redigest)
+            return _facebook_dry_run(session, args.paper, args.redigest, args.source)
         if args.command == "citations":
             run = refresh_citations(session)
         elif args.command == "facebook":
             if args.redigest and args.paper is not None:
                 _clear_digest(session, args.paper)
-            run = run_facebook_job(session, paper_id=args.paper, repost=args.repost)
+            run = run_facebook_job(
+                session, paper_id=args.paper, repost=args.repost, source=args.source
+            )
         else:
             seed_classics(session)
             runner = run_latest_job if args.command == "latest" else run_classic_job
@@ -103,9 +111,11 @@ def _clear_digest(session, paper_id: int) -> None:
         session.commit()
 
 
-def _facebook_dry_run(session, paper_id: int | None, redigest: bool = False) -> int:
+def _facebook_dry_run(
+    session, paper_id: int | None, redigest: bool = False, source: str | None = None
+) -> int:
     settings = get_settings()
-    paper = session.get(Paper, paper_id) if paper_id else next_facebook_paper(session)
+    paper = session.get(Paper, paper_id) if paper_id else next_facebook_paper(session, source)
     if paper is None or not paper.summary:
         print("沒有可發佈的論文" if paper_id is None else f"找不到已摘要的論文 id={paper_id}")
         return 1

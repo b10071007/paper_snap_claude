@@ -53,8 +53,10 @@ class Settings(BaseSettings):
     facebook_page_id: str | None = None
     facebook_page_token: SecretStr | None = None
     facebook_graph_version: str = "v23.0"
-    # Each run posts one summarized, not yet posted paper (newest first).
-    facebook_post_cron: str = "0 12,20 * * *"
+    # Two posting slots, one paper each: the next classic in reading-list order (so the series
+    # never skips a number), and the newest daily paper not posted yet.
+    facebook_classic_cron: str = "0 12 * * *"
+    facebook_latest_cron: str = "0 20 * * *"
     # Each post's three sections (problem / method / conclusion) are condensed from the stored
     # summary by Claude once per paper and kept in papers.fb_digest. SUMMARIZER=mock skips Claude.
     facebook_digest_model: str = "claude-opus-5-5"

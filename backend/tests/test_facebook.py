@@ -292,3 +292,34 @@ def test_publish_via_webhook_responses(monkeypatch):
     reply(httpx.Response(410, text="There is no scenario listening for this webhook."))
     with pytest.raises(FacebookError, match="HTTP 410"):
         real_publish_via_webhook("https://h", "hi")
+
+
+# ---------- posting slots ----------
+
+
+def test_next_paper_by_source(session):
+    old_latest = _paper(session, "l-old", age_days=5)
+    new_latest = _paper(session, "l-new", age_days=0)
+    c5 = _paper(session, "c5", source="classic", age_days=4)
+    c6 = _paper(session, "c6", source="classic", age_days=-1)  # newest overall
+    c4 = _paper(session, "c4", source="classic", age_days=6, fb_post_id="done")
+    for pos, p in [(4, c4), (5, c5), (6, c6)]:
+        session.add(
+            ClassicPaper(position=pos, title=p.arxiv_id, year=2013, topic="t", paper_id=p.id)
+        )
+    session.commit()
+
+    assert next_facebook_paper(session, "classic") == c5  # list order, not newest
+    assert next_facebook_paper(session, "latest") == new_latest
+    assert next_facebook_paper(session) == c6
+    new_latest.fb_post_id = "x"
+    session.commit()
+    assert next_facebook_paper(session, "latest") == old_latest
+
+
+def test_scheduler_has_two_facebook_slots(fb_settings):
+    from app.scheduler import create_scheduler
+
+    jobs = {j.id: j for j in create_scheduler(fb_settings).get_jobs()}
+    assert {"facebook_classic", "facebook_latest"} <= jobs.keys()
+    assert "facebook" not in jobs
