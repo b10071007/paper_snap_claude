@@ -329,9 +329,17 @@ def build_facebook_post(session: Session, paper: Paper, settings: Settings) -> s
 
 
 def run_facebook_job(
-    session: Session, settings: Settings | None = None, paper_id: int | None = None
+    session: Session,
+    settings: Settings | None = None,
+    paper_id: int | None = None,
+    repost: bool = False,
 ) -> JobRun:
-    """Post one paper to the Facebook Page: the given one, or the newest not posted yet."""
+    """Post one paper to the Facebook Page: the given one, or the newest not posted yet.
+
+    repost=True posts the given paper again even if it was posted before (e.g. after deleting
+    a post that only Page admins could see) and records the new post id. The old post is left
+    as is: delete it on Facebook yourself.
+    """
     settings = settings or get_settings()
 
     def body() -> tuple[Paper | None, str]:
@@ -345,8 +353,9 @@ def run_facebook_job(
             paper = session.get(Paper, paper_id)
             if paper is None or paper.summary is None:
                 raise JobError(f"找不到已摘要的論文 id={paper_id}")
-            if paper.fb_post_id:
-                raise JobError(f"#{paper_id} 已經發佈過（{paper.fb_post_id}）")
+            if paper.fb_post_id and not repost:
+                raise JobError(f"#{paper_id} 已經發佈過（{paper.fb_post_id}），要重發請加 --repost")
+        old_post_id = paper.fb_post_id
         message = build_facebook_post(session, paper, settings)
         try:
             post_id = facebook.publish(
@@ -359,7 +368,8 @@ def run_facebook_job(
         except facebook.FacebookError as e:
             raise JobError(f"#{paper.id} {paper.title}：{e}") from e
         paper.fb_post_id, paper.fb_posted_at = post_id, datetime.now(UTC)
-        return paper, f"{paper.title}（{post_id}）"
+        replaced = f"，取代 {old_post_id}" if old_post_id else ""
+        return paper, f"{paper.title}（{post_id}{replaced}）"
 
     # force: no once-a-day guard; the cron decides how often to post.
     return _run(session, "facebook", True, settings, body)

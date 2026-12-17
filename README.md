@@ -79,6 +79,7 @@ uv run python -m app.cli resummarize --all
 uv run python -m app.cli facebook --dry-run       # 只印出下一篇貼文，不發佈
 uv run python -m app.cli facebook                 # 發下一篇
 uv run python -m app.cli facebook --paper 12      # 發指定的論文
+uv run python -m app.cli facebook --paper 12 --repost  # 重發已發過的論文（舊貼文請自己到粉專刪除）
 ```
 
 ## API

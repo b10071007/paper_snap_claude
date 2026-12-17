@@ -10,7 +10,7 @@ backend/                     Python 3.12, uv 管理
   app/main.py                FastAPI app、lifespan（建表、seed 經典清單、啟動排程）
   app/jobs.py                摘要 job、引用次數 job、seed_classics、每日只跑一次的判斷、resummarize
   app/scheduler.py           APScheduler cron
-  app/cli.py                 `python -m app.cli latest|classic [--force]`、`citations`、`resummarize <id...>|--all`（改 prompt 後重新摘要，會呼叫 Claude）、`facebook [--paper N] [--dry-run]`
+  app/cli.py                 `python -m app.cli latest|classic [--force]`、`citations`、`resummarize <id...>|--all`（改 prompt 後重新摘要，會呼叫 Claude）、`facebook [--paper N [--repost]] [--dry-run]`
   app/api/                   papers.py（清單/詳情/經典進度）、jobs.py（手動觸發/紀錄/重試）
   app/services/arxiv_client.py  arXiv 搜尋、標題比對、PDF 下載
   app/services/citations.py     Semantic Scholar 批次查被引用次數（refresh_citations job 每日更新）

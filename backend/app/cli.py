@@ -7,6 +7,8 @@ uv run python -m app.cli resummarize 3 5   # summarize stored papers again, e.g.
 uv run python -m app.cli resummarize --all  # prompt change (calls the summarizer each time)
 uv run python -m app.cli facebook --dry-run      # print the next Facebook post, post nothing
 uv run python -m app.cli facebook [--paper 12]   # post the next (or the given) paper
+uv run python -m app.cli facebook --paper 12 --repost  # post a paper again (delete the old post
+                                                       # on Facebook yourself)
 """
 
 import argparse
@@ -45,6 +47,9 @@ def main() -> int:
     p = sub.add_parser("facebook", help="post one paper to the Facebook Page")
     p.add_argument("--paper", type=int, help="paper id (default: newest not posted yet)")
     p.add_argument("--dry-run", action="store_true", help="print the post, publish nothing")
+    p.add_argument(
+        "--repost", action="store_true", help="with --paper: post again even if already posted"
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -52,12 +57,14 @@ def main() -> int:
     with get_sessionmaker()() as session:
         if args.command == "resummarize":
             return _resummarize(session, args, parser)
+        if args.command == "facebook" and args.repost and args.paper is None:
+            parser.error("facebook: --repost needs --paper")
         if args.command == "facebook" and args.dry_run:
             return _facebook_dry_run(session, args.paper)
         if args.command == "citations":
             run = refresh_citations(session)
         elif args.command == "facebook":
-            run = run_facebook_job(session, paper_id=args.paper)
+            run = run_facebook_job(session, paper_id=args.paper, repost=args.repost)
         else:
             seed_classics(session)
             runner = run_latest_job if args.command == "latest" else run_classic_job

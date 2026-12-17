@@ -147,6 +147,14 @@ def test_specific_paper_and_already_posted(session, fb_settings, monkeypatch):
     assert run.status == "failed" and "已經發佈過" in run.message
 
 
+def test_repost_replaces_post_id(session, fb_settings, monkeypatch):
+    paper = _paper(session, "a", fb_post_id="123_old")
+    calls = _capture(monkeypatch, post_id="123_new")
+    run = run_facebook_job(session, fb_settings, paper_id=paper.id, repost=True)
+    assert run.status == "success" and "取代 123_old" in run.message
+    assert len(calls) == 1 and paper.fb_post_id == "123_new"
+
+
 def test_publish_failure_leaves_paper_unposted(session, fb_settings, monkeypatch):
     paper = _paper(session, "a")
 
