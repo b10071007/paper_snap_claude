@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     facebook_graph_version: str = "v23.0"
     # Each run posts one summarized, not yet posted paper (newest first).
     facebook_post_cron: str = "0 12,20 * * *"
+    # Each post's three sections (problem / method / conclusion) are condensed from the stored
+    # summary by Claude once per paper and kept in papers.fb_digest. SUMMARIZER=mock skips Claude.
+    facebook_digest_model: str = "claude-opus-5-5"
+    facebook_digest_effort: Effort = "low"
     # Public site URL, e.g. https://papers.example.com: posts link to its paper page.
     # Unset: posts link to the paper on arXiv.
     site_url: str | None = None

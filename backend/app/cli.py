@@ -9,6 +9,8 @@ uv run python -m app.cli facebook --dry-run      # print the next Facebook post,
 uv run python -m app.cli facebook [--paper 12]   # post the next (or the given) paper
 uv run python -m app.cli facebook --paper 12 --repost  # post a paper again (delete the old post
                                                        # on Facebook yourself)
+uv run python -m app.cli facebook --dry-run --paper 12 --redigest  # condense the post again
+The post's three sections are condensed by Claude once per paper (also on --dry-run) and kept.
 """
 
 import argparse
@@ -50,6 +52,9 @@ def main() -> int:
     p.add_argument(
         "--repost", action="store_true", help="with --paper: post again even if already posted"
     )
+    p.add_argument(
+        "--redigest", action="store_true", help="condense the post again (one Claude call)"
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -60,10 +65,12 @@ def main() -> int:
         if args.command == "facebook" and args.repost and args.paper is None:
             parser.error("facebook: --repost needs --paper")
         if args.command == "facebook" and args.dry_run:
-            return _facebook_dry_run(session, args.paper)
+            return _facebook_dry_run(session, args.paper, args.redigest)
         if args.command == "citations":
             run = refresh_citations(session)
         elif args.command == "facebook":
+            if args.redigest and args.paper is not None:
+                _clear_digest(session, args.paper)
             run = run_facebook_job(session, paper_id=args.paper, repost=args.repost)
         else:
             seed_classics(session)
@@ -89,14 +96,28 @@ def _resummarize(session, args, parser) -> int:
     return 1 if failed else 0
 
 
-def _facebook_dry_run(session, paper_id: int | None) -> int:
+def _clear_digest(session, paper_id: int) -> None:
+    paper = session.get(Paper, paper_id)
+    if paper is not None:
+        paper.fb_digest = None
+        session.commit()
+
+
+def _facebook_dry_run(session, paper_id: int | None, redigest: bool = False) -> int:
     settings = get_settings()
     paper = session.get(Paper, paper_id) if paper_id else next_facebook_paper(session)
-    if paper is None or paper.summary is None:
+    if paper is None or not paper.summary:
         print("沒有可發佈的論文" if paper_id is None else f"找不到已摘要的論文 id={paper_id}")
         return 1
+    if redigest:
+        _clear_digest(session, paper.id)
+    try:
+        text = build_facebook_post(session, paper, settings)
+    except JobError as e:
+        print(e)
+        return 1
     print(f"--- #{paper.id} {paper.arxiv_id}（dry run，不會發佈）---\n")
-    print(build_facebook_post(session, paper, settings))
+    print(text)
     if not settings.facebook_enabled:
         print("\n（注意：尚未設定 FACEBOOK_WEBHOOK_URL 或 FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN）")
     elif settings.facebook_webhook_url:

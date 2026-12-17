@@ -45,6 +45,9 @@ class Paper(Base):
     # Facebook Page post of this paper; None while not posted.
     fb_post_id: Mapped[str | None] = mapped_column(String(64))
     fb_posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The post's three sections condensed by Claude (app.services.post_digest.PostDigest),
+    # kept so a dry run, a failed post or a repost does not pay for it again.
+    fb_digest: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
 
 class ClassicPaper(Base):

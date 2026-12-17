@@ -69,7 +69,7 @@ uv run python -m app.cli resummarize --all
 
 ### Facebook 粉專自動發文
 
-每次執行把「最新一篇已摘要、還沒發過」的論文發到粉專，貼文由現有摘要欄位組成（一句話、重點、為什麼重要、關鍵字 hashtag），Markdown 與 LaTeX 會轉成純文字。發過的論文記在 `papers.fb_post_id`，不會重複發。發文有兩種方式，設了 `FACEBOOK_WEBHOOK_URL` 就用 webhook。
+每次執行把「最新一篇已摘要、還沒發過」的論文發到粉專。貼文架構是「[論文摘要] 1. 解決的問題 2. 方法 3. 結論」加上連結與關鍵字 hashtag；三段由 Claude 從已有的摘要濃縮成純文字（不重讀 PDF，模型與 effort 見 `FACEBOOK_DIGEST_MODEL`、`FACEBOOK_DIGEST_EFFORT`），每篇只濃縮一次並存在 `papers.fb_digest`。發過的論文記在 `papers.fb_post_id`，不會重複發。發文有兩種方式，設了 `FACEBOOK_WEBHOOK_URL` 就用 webhook。
 
 **方式 A：透過 Make（不需要自己的 Meta App 上線，也不需要商家驗證）**
 
@@ -92,6 +92,7 @@ uv run python -m app.cli facebook --dry-run       # 只印出下一篇貼文，�
 uv run python -m app.cli facebook                 # 發下一篇
 uv run python -m app.cli facebook --paper 12      # 發指定的論文
 uv run python -m app.cli facebook --paper 12 --repost  # 重發已發過的論文（舊貼文請自己到粉專刪除）
+uv run python -m app.cli facebook --dry-run --paper 12 --redigest  # 不滿意濃縮結果時重新濃縮（呼叫一次 Claude）
 ```
 
 ## API

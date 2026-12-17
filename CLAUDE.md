@@ -10,11 +10,12 @@ backend/                     Python 3.12, uv 管理
   app/main.py                FastAPI app、lifespan（建表、seed 經典清單、啟動排程）
   app/jobs.py                摘要 job、引用次數 job、seed_classics、每日只跑一次的判斷、resummarize
   app/scheduler.py           APScheduler cron
-  app/cli.py                 `python -m app.cli latest|classic [--force]`、`citations`、`resummarize <id...>|--all`（改 prompt 後重新摘要，會呼叫 Claude）、`facebook [--paper N [--repost]] [--dry-run]`
+  app/cli.py                 `python -m app.cli latest|classic [--force]`、`citations`、`resummarize <id...>|--all`（改 prompt 後重新摘要，會呼叫 Claude）、`facebook [--paper N [--repost]] [--dry-run] [--redigest]`（濃縮貼文會呼叫 Claude）
   app/api/                   papers.py（清單/詳情/經典進度）、jobs.py（手動觸發/紀錄/重試）
   app/services/arxiv_client.py  arXiv 搜尋、標題比對、PDF 下載
   app/services/citations.py     Semantic Scholar 批次查被引用次數（refresh_citations job 每日更新）
   app/services/facebook.py      粉專發文（Graph API，或 webhook 例如 Make）、摘要 Markdown/LaTeX 轉純文字貼文
+  app/services/post_digest.py   用 Claude 把摘要濃縮成貼文的「問題／方法／結論」三段（快取在 papers.fb_digest）
   app/services/summarizer.py    ClaudeSummarizer（messages.parse + PDF document block）、MockSummarizer
   app/models.py              Paper、ClassicPaper、JobRun
   app/schemas.py             Pydantic 模型；PaperSummary 同時是 LLM 的 structured output schema

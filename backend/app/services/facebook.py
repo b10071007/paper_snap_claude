@@ -136,23 +136,25 @@ def hashtag(keyword: str) -> str | None:
     return f"#{tag}" if tag else None
 
 
+POST_SECTIONS = (("problem", "1. 解決的問題"), ("method", "2. 方法"), ("conclusion", "3. 結論"))
+
+
 def format_post(
     title: str,
-    summary: Mapping[str, Any],
+    digest: Mapping[str, Any],
     link: str,
     heading: str,
+    keywords: list[str] | None = None,
 ) -> str:
-    """The post text for one paper, built from its stored summary (no extra LLM call)."""
-    parts = [f"📄 {heading}｜{title}"]
-    if tldr := summary.get("tldr"):
-        parts.append(f"【一句話】{markdown_to_text(tldr)}")
-    if points := summary.get("key_points"):
-        bullets = "\n".join(f"• {markdown_to_text(p).lstrip('• ')}" for p in points)
-        parts.append(f"✅ 重點\n{bullets}")
-    if why := summary.get("why_it_matters"):
-        parts.append(f"💡 為什麼重要：{markdown_to_text(why)}")
+    """The post text: heading, the three condensed sections, link and hashtags."""
+    sections = [
+        f"{label}\n{markdown_to_text(digest[key])}"
+        for key, label in POST_SECTIONS
+        if digest.get(key)
+    ]
+    parts = [f"📄 {heading}｜{title}", "[論文摘要]\n\n" + "\n\n".join(sections)]
     parts.append(f"🔗 完整摘要：{link}")
-    tags = [t for t in (hashtag(k) for k in summary.get("keywords") or []) if t]
+    tags = [t for t in (hashtag(k) for k in keywords or []) if t]
     if tags:
         parts.append(" ".join(dict.fromkeys(tags)))
     return "\n\n".join(parts)

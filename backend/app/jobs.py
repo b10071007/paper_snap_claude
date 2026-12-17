@@ -13,6 +13,7 @@ from app.core.config import Settings, get_settings
 from app.models import ClassicPaper, JobRun, Paper
 from app.services import arxiv_client, citations, facebook
 from app.services.arxiv_client import ArxivPaper
+from app.services.post_digest import Digester, DigestError, get_digester
 from app.services.summarizer import Summarizer, SummarizerError, get_summarizer
 
 logger = logging.getLogger(__name__)
@@ -315,7 +316,25 @@ def next_facebook_paper(session: Session) -> Paper | None:
     return next((p for p in unposted if p.summary), None)
 
 
-def build_facebook_post(session: Session, paper: Paper, settings: Settings) -> str:
+def facebook_digest(
+    session: Session, paper: Paper, settings: Settings, digester: Digester | None = None
+) -> dict:
+    """The post's three sections: cached on the paper, else condensed by Claude and stored."""
+    if paper.fb_digest:
+        return paper.fb_digest
+    digester = digester or get_digester(settings)
+    try:
+        digest = digester.digest(paper.title, paper.summary or {})
+    except DigestError as e:
+        raise JobError(f"#{paper.id} {paper.title}：貼文濃縮失敗（{e}）") from e
+    paper.fb_digest = digest.model_dump()
+    session.commit()
+    return paper.fb_digest
+
+
+def build_facebook_post(
+    session: Session, paper: Paper, settings: Settings, digester: Digester | None = None
+) -> str:
     if paper.source == "classic":
         entry = session.scalars(
             select(ClassicPaper).where(ClassicPaper.paper_id == paper.id).limit(1)
@@ -325,7 +344,9 @@ def build_facebook_post(session: Session, paper: Paper, settings: Settings) -> s
         title = f"{paper.title} ({year})" if year else paper.title
     else:
         heading, title = "每日最新 AI 論文", paper.title
-    return facebook.format_post(title, paper.summary or {}, paper_link(paper, settings), heading)
+    digest = facebook_digest(session, paper, settings, digester)
+    keywords = (paper.summary or {}).get("keywords") or []
+    return facebook.format_post(title, digest, paper_link(paper, settings), heading, keywords)
 
 
 def run_facebook_job(
@@ -333,6 +354,7 @@ def run_facebook_job(
     settings: Settings | None = None,
     paper_id: int | None = None,
     repost: bool = False,
+    digester: Digester | None = None,
 ) -> JobRun:
     """Post one paper to the Facebook Page: the given one, or the newest not posted yet.
 
@@ -359,7 +381,7 @@ def run_facebook_job(
             if paper.fb_post_id and not repost:
                 raise JobError(f"#{paper_id} 已經發佈過（{paper.fb_post_id}），要重發請加 --repost")
         old_post_id = paper.fb_post_id
-        message = build_facebook_post(session, paper, settings)
+        message = build_facebook_post(session, paper, settings, digester)
         link = paper_link(paper, settings)
         try:
             if settings.facebook_webhook_url:

@@ -8,6 +8,7 @@ from app.jobs import build_facebook_post, next_facebook_paper, run_facebook_job
 from app.models import ClassicPaper, Paper
 from app.services import facebook
 from app.services.facebook import FacebookError, latex_to_text, markdown_to_text
+from app.services.post_digest import DigestError, MockDigester, PostDigest, build_prompt
 
 # The real function: conftest's autouse no_network fixture replaces the module attribute.
 real_publish = facebook.publish
@@ -84,16 +85,66 @@ def test_markdown_tables_and_dollar_amounts():
     assert markdown_to_text(md) == "模型 / BLEU\nBase / 27.3\n\n花了 $5 和 $10"
 
 
+class FakeDigester:
+    model_name = "fake"
+
+    def __init__(self):
+        self.calls = 0
+
+    def digest(self, title, summary):
+        self.calls += 1
+        return PostDigest(
+            problem="RNN 難以平行化。",
+            method="只用 **自注意力**，$O(n^2)$。",
+            conclusion="BLEU 更高。",
+        )
+
+
 def test_format_post(session, fb_settings):
     paper = _paper(session, "1706.03762")
-    text = build_facebook_post(session, paper, fb_settings)
-    assert text.startswith("📄 每日最新 AI 論文｜Paper 1706.03762")
-    assert "【一句話】用 自注意力 取代 RNN，複雜度 O(n^2 · d)。" in text
-    assert "• 只用 attention\n• BLEU 提升 ≈ 2 分" in text
-    assert "💡 為什麼重要：成為 Transformer 時代的基礎。" in text
-    assert "🔗 完整摘要：https://arxiv.org/abs/1706.03762" in text
-    assert text.endswith("#Transformer #selfattention #機器翻譯")
-    assert "**" not in text and "$" not in text
+    digester = FakeDigester()
+    text = build_facebook_post(session, paper, fb_settings, digester)
+    assert text == (
+        "📄 每日最新 AI 論文｜Paper 1706.03762\n\n"
+        "[論文摘要]\n\n"
+        "1. 解決的問題\nRNN 難以平行化。\n\n"
+        "2. 方法\n只用 自注意力，O(n^2)。\n\n"
+        "3. 結論\nBLEU 更高。\n\n"
+        "🔗 完整摘要：https://arxiv.org/abs/1706.03762\n\n"
+        "#Transformer #selfattention #機器翻譯"
+    )
+
+
+def test_digest_is_cached_on_the_paper(session, fb_settings):
+    paper = _paper(session, "a")
+    digester = FakeDigester()
+    first = build_facebook_post(session, paper, fb_settings, digester)
+    second = build_facebook_post(session, paper, fb_settings, digester)
+    assert first == second and digester.calls == 1
+    assert paper.fb_digest["problem"] == "RNN 難以平行化。"
+
+
+def test_digest_failure_fails_the_job_without_posting(session, fb_settings, monkeypatch):
+    paper = _paper(session, "a")
+    calls = _capture(monkeypatch)
+
+    class Broken:
+        model_name = "broken"
+
+        def digest(self, title, summary):
+            raise DigestError("Claude API 請求太頻繁")
+
+    run = run_facebook_job(session, fb_settings, digester=Broken())
+    assert run.status == "failed" and "貼文濃縮失敗" in run.message
+    assert calls == [] and paper.fb_post_id is None and paper.fb_digest is None
+
+
+def test_mock_digester_and_prompt():
+    digest = MockDigester().digest("T", SUMMARY)
+    assert digest.problem == "p" and digest.method == "m" and digest.conclusion == "r"
+    prompt = build_prompt("Attention", SUMMARY, "繁體中文")
+    assert "論文標題：Attention" in prompt and "## 方法\nm" in prompt
+    assert "**" not in prompt.split("論文標題")[1]  # notes are passed as plain text
 
 
 def test_classic_heading_and_site_link(session, fb_settings):
