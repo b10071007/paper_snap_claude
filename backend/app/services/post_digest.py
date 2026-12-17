@@ -30,9 +30,9 @@ class DigestError(Exception):
 class PostDigest(BaseModel):
     """The three sections of a post. Also the LLM's structured-output schema."""
 
-    problem: str = Field(description="解決的問題：2 到 3 句、約 60 到 120 字")
-    method: str = Field(description="方法：2 到 3 句、約 80 到 150 字")
-    conclusion: str = Field(description="結論：主要成果與意義，2 到 3 句、約 60 到 120 字")
+    problem: str = Field(description="解決的問題：3 到 4 句、約 100 到 180 字")
+    method: str = Field(description="方法：3 到 4 句、約 150 到 250 字")
+    conclusion: str = Field(description="結論：主要成果與意義，3 到 4 句、約 100 到 180 字")
 
 
 class Digester(Protocol):
@@ -51,7 +51,7 @@ def build_prompt(title: str, summary: Mapping[str, Any], language: str) -> str:
         "以下是一篇 AI 論文的閱讀筆記。請把它濃縮成 Facebook 粉絲專頁貼文的三個段落："
         "解決的問題、方法、結論。讀者是對 AI 有興趣、但不一定是研究者的一般大眾，"
         "要讓他們在手機上幾秒內看懂這篇論文在做什麼、為什麼值得注意。\n"
-        f"用{language}撰寫，專有名詞與模型名稱可保留英文。每段 2 到 3 句，寫具體的內容"
+        f"用{language}撰寫，專有名詞與模型名稱可保留英文。每段 3 到 4 句，寫具體的內容"
         "（方法的關鍵想法、最重要的一兩個數字），不要空泛的形容詞。"
         "只根據筆記內容，不要補充筆記沒有的資訊。"
         "貼文以純文字顯示：不要用 Markdown、條列符號、表格或 LaTeX，"
