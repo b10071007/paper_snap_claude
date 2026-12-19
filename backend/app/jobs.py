@@ -334,12 +334,15 @@ def next_facebook_paper(session: Session, source: PostSource | None = None) -> P
 def facebook_digest(
     session: Session, paper: Paper, settings: Settings, digester: Digester | None = None
 ) -> dict:
-    """The post's three sections: cached on the paper, else condensed by Claude and stored."""
-    if paper.fb_digest:
+    """The post's sections: cached on the paper, else condensed by Claude and stored.
+
+    A digest cached before the abstract section existed is written again.
+    """
+    if paper.fb_digest and paper.fb_digest.get("abstract"):
         return paper.fb_digest
     digester = digester or get_digester(settings)
     try:
-        digest = digester.digest(paper.title, paper.summary or {})
+        digest = digester.digest(paper.title, paper.summary or {}, paper.abstract or "")
     except DigestError as e:
         raise JobError(f"#{paper.id} {paper.title}：貼文濃縮失敗（{e}）") from e
     paper.fb_digest = digest.model_dump()

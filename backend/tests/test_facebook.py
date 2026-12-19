@@ -91,9 +91,11 @@ class FakeDigester:
     def __init__(self):
         self.calls = 0
 
-    def digest(self, title, summary):
+    def digest(self, title, summary, abstract=""):
         self.calls += 1
+        self.abstract = abstract
         return PostDigest(
+            abstract="提出 **Transformer**。",
             problem="RNN 難以平行化。",
             method="只用 **自注意力**，$O(n^2)$。",
             conclusion="BLEU 更高。",
@@ -101,16 +103,17 @@ class FakeDigester:
 
 
 def test_format_post(session, fb_settings):
-    paper = _paper(session, "1706.03762")
+    paper = _paper(session, "1706.03762", abstract="We propose the Transformer.")
     digester = FakeDigester()
     text = build_facebook_post(session, paper, fb_settings, digester)
+    assert digester.abstract == "We propose the Transformer."
     assert text == (
         "📄 每日最新 AI 論文｜Paper 1706.03762\n\n"
-        "[論文摘要]\n\n"
-        "1. 解決的問題\nRNN 難以平行化。\n\n"
+        "論文摘要：提出 Transformer。\n\n"
+        "1. 問題\nRNN 難以平行化。\n\n"
         "2. 方法\n只用 自注意力，O(n^2)。\n\n"
         "3. 結論\nBLEU 更高。\n\n"
-        "🔗 完整摘要：https://arxiv.org/abs/1706.03762\n\n"
+        "論文連結：https://arxiv.org/abs/1706.03762\n\n"
         "#Transformer #selfattention #機器翻譯"
     )
 
@@ -124,6 +127,13 @@ def test_digest_is_cached_on_the_paper(session, fb_settings):
     assert paper.fb_digest["problem"] == "RNN 難以平行化。"
 
 
+def test_digest_without_abstract_section_is_rewritten(session, fb_settings):
+    paper = _paper(session, "a", fb_digest={"problem": "舊", "method": "舊", "conclusion": "舊"})
+    digester = FakeDigester()
+    text = build_facebook_post(session, paper, fb_settings, digester)
+    assert digester.calls == 1 and "論文摘要：提出 Transformer。" in text
+
+
 def test_digest_failure_fails_the_job_without_posting(session, fb_settings, monkeypatch):
     paper = _paper(session, "a")
     calls = _capture(monkeypatch)
@@ -131,7 +141,7 @@ def test_digest_failure_fails_the_job_without_posting(session, fb_settings, monk
     class Broken:
         model_name = "broken"
 
-        def digest(self, title, summary):
+        def digest(self, title, summary, abstract=""):
             raise DigestError("Claude API 請求太頻繁")
 
     run = run_facebook_job(session, fb_settings, digester=Broken())
@@ -142,8 +152,10 @@ def test_digest_failure_fails_the_job_without_posting(session, fb_settings, monk
 def test_mock_digester_and_prompt():
     digest = MockDigester().digest("T", SUMMARY)
     assert digest.problem == "p" and digest.method == "m" and digest.conclusion == "r"
-    prompt = build_prompt("Attention", SUMMARY, "繁體中文")
+    assert digest.abstract.startswith("用 自注意力 取代 RNN")
+    prompt = build_prompt("Attention", SUMMARY, "繁體中文", "We  propose\nthe Transformer.")
     assert "論文標題：Attention" in prompt and "## 方法\nm" in prompt
+    assert "## 原文摘要\nWe propose the Transformer." in prompt
     assert "**" not in prompt.split("論文標題")[1]  # notes are passed as plain text
 
 

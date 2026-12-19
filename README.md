@@ -70,7 +70,7 @@ uv run python -m app.cli resummarize --all
 
 ### Facebook 粉專自動發文
 
-每天兩個時段各發一篇：中午發下一篇經典論文（依清單順序，不跳號），晚上發最新一篇還沒發過的每日論文；CLI 不加 `--source` 時發最新一篇（不分類）。貼文架構是「[論文摘要] 1. 解決的問題 2. 方法 3. 結論」加上連結與關鍵字 hashtag；三段由 Claude 從已有的摘要濃縮成純文字（不重讀 PDF，模型與 effort 見 `FACEBOOK_DIGEST_MODEL`、`FACEBOOK_DIGEST_EFFORT`），每篇只濃縮一次並存在 `papers.fb_digest`。發過的論文記在 `papers.fb_post_id`，不會重複發。發文有兩種方式，設了 `FACEBOOK_WEBHOOK_URL` 就用 webhook。
+每天兩個時段各發一篇：中午發下一篇經典論文（依清單順序，不跳號），晚上發最新一篇還沒發過的每日論文；CLI 不加 `--source` 時發最新一篇（不分類）。貼文架構是「論文摘要：精簡改寫的原文摘要」、「1. 問題 2. 方法 3. 結論」、「論文連結」加上關鍵字 hashtag；這四段由 Claude 從 arXiv 原文摘要與已有的摘要濃縮成純文字（不重讀 PDF，模型與 effort 見 `FACEBOOK_DIGEST_MODEL`、`FACEBOOK_DIGEST_EFFORT`），每篇只濃縮一次並存在 `papers.fb_digest`。發過的論文記在 `papers.fb_post_id`，不會重複發。發文有兩種方式，設了 `FACEBOOK_WEBHOOK_URL` 就用 webhook。
 
 **方式 A：透過 Make（不需要自己的 Meta App 上線，也不需要商家驗證）**
 

@@ -136,7 +136,7 @@ def hashtag(keyword: str) -> str | None:
     return f"#{tag}" if tag else None
 
 
-POST_SECTIONS = (("problem", "1. 解決的問題"), ("method", "2. 方法"), ("conclusion", "3. 結論"))
+POST_SECTIONS = (("problem", "1. 問題"), ("method", "2. 方法"), ("conclusion", "3. 結論"))
 
 
 def format_post(
@@ -146,14 +146,17 @@ def format_post(
     heading: str,
     keywords: list[str] | None = None,
 ) -> str:
-    """The post text: heading, the three condensed sections, link and hashtags."""
+    """The post text: heading, condensed abstract, the three sections, link and hashtags."""
     sections = [
         f"{label}\n{markdown_to_text(digest[key])}"
         for key, label in POST_SECTIONS
         if digest.get(key)
     ]
-    parts = [f"📄 {heading}｜{title}", "[論文摘要]\n\n" + "\n\n".join(sections)]
-    parts.append(f"🔗 完整摘要：{link}")
+    parts = [f"📄 {heading}｜{title}"]
+    if digest.get("abstract"):
+        parts.append(f"論文摘要：{markdown_to_text(digest['abstract'])}")
+    parts.extend(sections)
+    parts.append(f"論文連結：{link}")
     tags = [t for t in (hashtag(k) for k in keywords or []) if t]
     if tags:
         parts.append(" ".join(dict.fromkeys(tags)))

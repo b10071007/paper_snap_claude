@@ -15,7 +15,7 @@ backend/                     Python 3.12, uv 管理
   app/services/arxiv_client.py  arXiv 搜尋、標題比對、PDF 下載
   app/services/citations.py     Semantic Scholar 批次查被引用次數（refresh_citations job 每日更新）
   app/services/facebook.py      粉專發文（Graph API，或 webhook 例如 Make）、摘要 Markdown/LaTeX 轉純文字貼文
-  app/services/post_digest.py   用 Claude 把摘要濃縮成貼文的「問題／方法／結論」三段（快取在 papers.fb_digest）
+  app/services/post_digest.py   用 Claude 把原文摘要與摘要濃縮成貼文的「論文摘要／問題／方法／結論」四段（快取在 papers.fb_digest）
   app/services/summarizer.py    ClaudeSummarizer（messages.parse + PDF document block）、MockSummarizer
   app/models.py              Paper、ClassicPaper、JobRun
   app/schemas.py             Pydantic 模型；PaperSummary 同時是 LLM 的 structured output schema

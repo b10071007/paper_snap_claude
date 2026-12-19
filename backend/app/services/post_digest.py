@@ -1,4 +1,4 @@
-"""Condense a stored summary into the three short sections of a Facebook post."""
+"""Condense a paper's abstract and stored summary into the sections of a Facebook post."""
 
 import logging
 from collections.abc import Mapping
@@ -28,9 +28,12 @@ class DigestError(Exception):
 
 
 class PostDigest(BaseModel):
-    """The three sections of a post. Also the LLM's structured-output schema."""
+    """The sections of a post. Also the LLM's structured-output schema."""
 
-    problem: str = Field(description="解決的問題：3 到 4 句、約 100 到 180 字")
+    abstract: str = Field(
+        description="論文摘要：把原文摘要改寫得更精簡，2 到 3 句、約 80 到 150 字"
+    )
+    problem: str = Field(description="問題：論文要解決的問題，3 到 4 句、約 100 到 180 字")
     method: str = Field(description="方法：3 到 4 句、約 150 到 250 字")
     conclusion: str = Field(description="結論：主要成果與意義，3 到 4 句、約 100 到 180 字")
 
@@ -38,22 +41,26 @@ class PostDigest(BaseModel):
 class Digester(Protocol):
     model_name: str
 
-    def digest(self, title: str, summary: Mapping[str, Any]) -> PostDigest: ...
+    def digest(self, title: str, summary: Mapping[str, Any], abstract: str = "") -> PostDigest: ...
 
 
-def build_prompt(title: str, summary: Mapping[str, Any], language: str) -> str:
+def build_prompt(title: str, summary: Mapping[str, Any], language: str, abstract: str = "") -> str:
     notes = "\n\n".join(
         f"## {label}\n{markdown_to_text(summary[key])}"
         for key, label in SOURCE_FIELDS.items()
         if summary.get(key)
     )
+    if abstract.strip():
+        notes = f"## 原文摘要\n{' '.join(abstract.split())}\n\n{notes}"
     return (
-        "以下是一篇 AI 論文的閱讀筆記。請把它濃縮成 Facebook 粉絲專頁貼文的三個段落："
-        "解決的問題、方法、結論。讀者是對 AI 有興趣、但不一定是研究者的一般大眾，"
+        "以下是一篇 AI 論文的原文摘要與閱讀筆記。請把它濃縮成 Facebook 粉絲專頁貼文的四個部分："
+        "論文摘要（把原文摘要改寫得更精簡，2 到 3 句）、問題、方法、結論。"
+        "讀者是對 AI 有興趣、但不一定是研究者的一般大眾，"
         "要讓他們在手機上幾秒內看懂這篇論文在做什麼、為什麼值得注意。\n"
-        f"用{language}撰寫，專有名詞與模型名稱可保留英文。每段 3 到 4 句，寫具體的內容"
+        f"用{language}撰寫，專有名詞與模型名稱可保留英文。"
+        "問題、方法、結論每段 3 到 4 句，寫具體的內容"
         "（方法的關鍵想法、最重要的一兩個數字），不要空泛的形容詞。"
-        "只根據筆記內容，不要補充筆記沒有的資訊。"
+        "只根據原文摘要與筆記內容，不要補充筆記沒有的資訊。"
         "貼文以純文字顯示：不要用 Markdown、條列符號、表格或 LaTeX，"
         "數學符號改用文字或 Unicode。\n\n"
         f"論文標題：{title}\n\n{notes}"
@@ -69,13 +76,16 @@ class ClaudeDigester:
         self._settings = settings
         self.model_name = settings.facebook_digest_model
 
-    def digest(self, title: str, summary: Mapping[str, Any]) -> PostDigest:
+    def digest(self, title: str, summary: Mapping[str, Any], abstract: str = "") -> PostDigest:
         s = self._settings
         params: dict[str, Any] = {
             "model": s.facebook_digest_model,
             "max_tokens": 8000,
             "messages": [
-                {"role": "user", "content": build_prompt(title, summary, s.summary_language)}
+                {
+                    "role": "user",
+                    "content": build_prompt(title, summary, s.summary_language, abstract),
+                }
             ],
             "output_config": {"effort": s.facebook_digest_effort},
             "output_format": PostDigest,
@@ -117,8 +127,9 @@ class MockDigester:
         plain = markdown_to_text(text or "").replace("\n", " ")
         return plain if len(plain) <= limit else plain[:limit].rstrip() + "…"
 
-    def digest(self, title: str, summary: Mapping[str, Any]) -> PostDigest:
+    def digest(self, title: str, summary: Mapping[str, Any], abstract: str = "") -> PostDigest:
         return PostDigest(
+            abstract=self._cut(summary.get("tldr") or abstract),
             problem=self._cut(summary.get("problem")),
             method=self._cut(summary.get("method")),
             conclusion=self._cut(summary.get("results") or summary.get("why_it_matters")),
