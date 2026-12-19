@@ -298,6 +298,9 @@ def test_publish_via_webhook_responses(monkeypatch, caplog):
     assert real_publish_via_webhook("https://h", "hi", "https://x") == "123_456"
     assert seen == {"url": "https://h", "json": {"message": "hi", "link": "https://x"}}
 
+    reply(httpx.Response(200, json={"post_id": "123_789"}))
+    assert real_publish_via_webhook("https://h", "hi") == "123_789"
+
     reply(httpx.Response(200, text="Accepted"))  # Make without a Webhook response module
     assert real_publish_via_webhook("https://h", "hi").startswith("webhook:")
     assert "Webhook 回應沒有 id" in caplog.text and "'Accepted'" in caplog.text

@@ -46,8 +46,9 @@ def publish(
 def publish_via_webhook(url: str, message: str, link: str | None = None) -> str:
     """Hand the post to a webhook (e.g. Make) that publishes it; return the post id it reports.
 
-    The webhook should reply with JSON {"id": "<post id>"}. If it replies 2xx without an id
-    (e.g. Make's default "Accepted" when the scenario has no Webhook response module), the post
+    The webhook should reply with JSON {"id": "<post id>"} ({"post_id": ...} also works). If it
+    replies 2xx without an id (e.g. Make's default "Accepted" when the scenario has no Webhook
+    response module, or is turned off and only queues the call), the reply is logged and the post
     is recorded with a placeholder id. No retries, for the same reason as publish().
     """
     payload = {"message": message, "link": link or ""}
@@ -61,7 +62,7 @@ def publish_via_webhook(url: str, message: str, link: str | None = None) -> str:
         body = resp.json()
     except ValueError:
         body = None
-    post_id = body.get("id") if isinstance(body, dict) else None
+    post_id = (body.get("id") or body.get("post_id")) if isinstance(body, dict) else None
     if post_id:
         return str(post_id)
     logger.warning(
