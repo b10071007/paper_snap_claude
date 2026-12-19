@@ -284,7 +284,7 @@ def test_webhook_only_is_enabled(settings):
     assert with_hook.facebook_enabled
 
 
-def test_publish_via_webhook_responses(monkeypatch):
+def test_publish_via_webhook_responses(monkeypatch, caplog):
     seen = {}
 
     def reply(response):
@@ -300,6 +300,12 @@ def test_publish_via_webhook_responses(monkeypatch):
 
     reply(httpx.Response(200, text="Accepted"))  # Make without a Webhook response module
     assert real_publish_via_webhook("https://h", "hi").startswith("webhook:")
+    assert "Webhook 回應沒有 id" in caplog.text and "'Accepted'" in caplog.text
+
+    caplog.clear()
+    reply(httpx.Response(200, json={"ID": "123_456"}))  # wrong key: logged, not used
+    assert real_publish_via_webhook("https://h", "hi").startswith("webhook:")
+    assert '{"ID":"123_456"}' in caplog.text
 
     reply(httpx.Response(410, text="There is no scenario listening for this webhook."))
     with pytest.raises(FacebookError, match="HTTP 410"):

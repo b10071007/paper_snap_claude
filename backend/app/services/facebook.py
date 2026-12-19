@@ -1,5 +1,6 @@
 """Facebook Page posts: plain-text formatting of a summary and publishing via the Graph API."""
 
+import logging
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -8,6 +9,8 @@ from typing import Any
 import httpx
 
 GRAPH_URL = "https://graph.facebook.com"
+
+logger = logging.getLogger(__name__)
 
 
 class FacebookError(Exception):
@@ -61,6 +64,12 @@ def publish_via_webhook(url: str, message: str, link: str | None = None) -> str:
     post_id = body.get("id") if isinstance(body, dict) else None
     if post_id:
         return str(post_id)
+    logger.warning(
+        "Webhook 回應沒有 id（HTTP %s，Content-Type %s）：%r",
+        resp.status_code,
+        resp.headers.get("content-type", "-"),
+        resp.text[:500],
+    )
     return f"webhook:{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
 
 
