@@ -31,7 +31,7 @@ class PostDigest(BaseModel):
     """The sections of a post. Also the LLM's structured-output schema."""
 
     abstract: str = Field(
-        description="論文摘要：把原文摘要改寫得更精簡，2 到 3 句、約 80 到 150 字"
+        description="論文摘要：把原文摘要改寫得更精簡，3 到 4 句、約 150 到 250 字"
     )
     problem: str = Field(description="問題：論文要解決的問題，3 到 4 句、約 100 到 180 字")
     method: str = Field(description="方法：3 到 4 句、約 150 到 250 字")
@@ -54,7 +54,7 @@ def build_prompt(title: str, summary: Mapping[str, Any], language: str, abstract
         notes = f"## 原文摘要\n{' '.join(abstract.split())}\n\n{notes}"
     return (
         "以下是一篇 AI 論文的原文摘要與閱讀筆記。請把它濃縮成 Facebook 粉絲專頁貼文的四個部分："
-        "論文摘要（把原文摘要改寫得更精簡，2 到 3 句）、問題、方法、結論。"
+        "論文摘要（把原文摘要改寫得更精簡，3 到 4 句）、問題、方法、結論。"
         "讀者是對 AI 有興趣、但不一定是研究者的一般大眾，"
         "要讓他們在手機上幾秒內看懂這篇論文在做什麼、為什麼值得注意。\n"
         f"用{language}撰寫，專有名詞與模型名稱可保留英文。"
