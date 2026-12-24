@@ -1,0 +1,278 @@
+"""Turn a paper's video script into the render inputs: narration audio and a timed manifest.
+
+The manifest (video.json) is what the Remotion project in video/ renders: one segment per
+spoken part (hook, scenes, call to action), each with its audio file, its length in seconds
+(stretched when the narration takes longer than the script planned) and its subtitles, timed
+by the voice's word boundaries.
+
+Text-to-speech uses edge-tts: Microsoft's neural voices through Edge's read-aloud service.
+Free and without an API key, but unofficial: it may stop working. The same voices are on
+Azure Speech, which can replace edge_synthesizer without changing the voice.
+"""
+
+import asyncio
+import hashlib
+import json
+import re
+import shutil
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import edge_tts
+
+from app.models import Paper
+from app.services.video_script import CTA_SECONDS, VideoScript, sanitize_svg
+
+# Taiwan Mandarin voices only.
+TAIWAN_VOICES = {
+    "yunjhe": "zh-TW-YunJheNeural",  # 雲哲，男聲
+    "hsiaochen": "zh-TW-HsiaoChenNeural",  # 曉臻，女聲
+    "hsiaoyu": "zh-TW-HsiaoYuNeural",  # 曉雨，女聲
+}
+DEFAULT_VOICE = "yunjhe"
+# Silence after each segment's narration before the next one starts.
+PAUSE_SECONDS = 0.35
+# A segment stays up at least this long, even when its narration is shorter.
+MIN_SEGMENT_SECONDS = 2.5
+# edge-tts always answers audio-24khz-48kbitrate-mono-mp3: constant bit rate, so the
+# length follows from the size.
+_MP3_BYTES_PER_SECOND = 48_000 / 8
+# edge-tts word offsets and durations are in 100-nanosecond ticks.
+_TICKS_PER_SECOND = 10_000_000
+
+# The service rate-limits by refusing connections: pause between requests, wait longer
+# before each retry of a segment (the last attempt's error is raised), and cache every
+# narration so a run that failed halfway asks only for what is still missing.
+REQUEST_GAP_SECONDS = 1.5
+RETRY_DELAYS = (5, 30, 0)
+
+MAX_SUBTITLE_CHARS = 16
+_PIECE = re.compile(r"[^。！？；，、,.!?;]+[。！？；，、,.!?;]*")
+
+
+class AssetError(Exception):
+    pass
+
+
+@dataclass
+class Word:
+    text: str
+    start: float
+    end: float
+
+
+@dataclass
+class Speech:
+    path: Path
+    seconds: float
+    words: list[Word] = field(default_factory=list)
+
+
+# (texts, paths without suffix) -> one audio file and its timing per text
+Synthesize = Callable[[list[str], list[Path]], list[Speech]]
+
+
+def edge_synthesizer(
+    voice: str = DEFAULT_VOICE, rate: int = 0, cache_dir: Path | None = None
+) -> Synthesize:
+    """Text-to-speech with a Taiwan voice of edge-tts. rate: percent faster (+) or slower (-).
+
+    With cache_dir, each (voice, rate, text) is asked of the service once and reused after.
+    """
+    if voice not in TAIWAN_VOICES:
+        raise AssetError(f"未知的語音 {voice}，可用：{'、'.join(TAIWAN_VOICES)}")
+    name = TAIWAN_VOICES[voice]
+
+    def cached(text: str) -> tuple[Path, Path] | None:
+        if cache_dir is None:
+            return None
+        key = hashlib.sha256(f"{name}|{rate}|{text}".encode()).hexdigest()[:20]
+        return cache_dir / f"{key}.mp3", cache_dir / f"{key}.json"
+
+    async def speak(text: str, path: Path) -> Speech:
+        communicate = edge_tts.Communicate(text, name, rate=f"{rate:+d}%", boundary="WordBoundary")
+        audio = bytearray()
+        words = []
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                audio += chunk["data"]
+            elif chunk["type"] == "WordBoundary":
+                start = chunk["offset"] / _TICKS_PER_SECOND
+                end = start + chunk["duration"] / _TICKS_PER_SECOND
+                words.append(Word(chunk["text"], round(start, 3), round(end, 3)))
+        path.write_bytes(audio)
+        return Speech(path, len(audio) / _MP3_BYTES_PER_SECOND, words)
+
+    async def speak_retrying(text: str, path: Path) -> Speech:
+        # The service sometimes drops a connection before any audio; a moment later it answers.
+        for attempt, delay in enumerate(RETRY_DELAYS):
+            try:
+                return await speak(text, path)
+            except Exception:
+                if attempt == len(RETRY_DELAYS) - 1:
+                    raise
+                await asyncio.sleep(delay)
+        raise AssertionError("unreachable")
+
+    async def speak_all(texts: list[str], paths: list[Path]) -> list[Speech]:
+        speeches = []
+        requested = False
+        for text, stem in zip(texts, paths, strict=True):
+            path = stem.with_suffix(".mp3")
+            hit = cached(text)
+            if hit and hit[0].exists() and hit[1].exists():
+                shutil.copyfile(hit[0], path)
+                meta = json.loads(hit[1].read_text(encoding="utf-8"))
+                words = [Word(**w) for w in meta["words"]]
+                speeches.append(Speech(path, meta["seconds"], words))
+                continue
+            if requested:
+                await asyncio.sleep(REQUEST_GAP_SECONDS)
+            requested = True
+            speech = await speak_retrying(text, path)
+            if hit:
+                hit[0].parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, hit[0])
+                meta = {"seconds": speech.seconds, "words": [vars(w) for w in speech.words]}
+                hit[1].write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+            speeches.append(speech)
+        return speeches
+
+    def synthesize(texts: list[str], paths: list[Path]) -> list[Speech]:
+        try:
+            return asyncio.run(speak_all(texts, paths))
+        except Exception as e:  # edge-tts raises its own, aiohttp's and websocket errors
+            raise AssetError(f"edge-tts 語音合成失敗：{e}") from e
+
+    return synthesize
+
+
+def subtitle_chunks(text: str) -> list[tuple[str, int]]:
+    """Narration cut at punctuation into pieces of at most MAX_SUBTITLE_CHARS characters.
+
+    Returns (subtitle text, index in the narration where it starts); a sentence end always
+    starts a new subtitle.
+    """
+    chunks: list[tuple[str, int]] = []
+    for m in _PIECE.finditer(text):
+        piece = m.group()
+        if chunks:
+            last, start = chunks[-1]
+            if len(last + piece) <= MAX_SUBTITLE_CHARS and not re.search(r"[。！？!?]$", last):
+                chunks[-1] = (last + piece, start)
+                continue
+        chunks.append((piece, m.start()))
+    cleaned = [(re.sub(r"[，、。；,.;]+$", "", c).strip(), i) for c, i in chunks]
+    return [(c, i) for c, i in cleaned if c]
+
+
+def time_subtitles(narration: str, seconds: float, words: list[Word]) -> list[dict[str, Any]]:
+    """Subtitles with start and end seconds: from the voice's word timings when there are
+    any, else spread over the audio by length."""
+    chunks = subtitle_chunks(narration)
+    if not chunks:
+        return []
+    if words:
+        # Where each spoken word sits in the narration (words the voice reads differently,
+        # e.g. expanded numbers, are skipped).
+        located: list[tuple[int, Word]] = []
+        cursor = 0
+        for w in words:
+            i = narration.find(w.text, cursor)
+            if i >= 0:
+                located.append((i, w))
+                cursor = i + len(w.text)
+        starts = []
+        for _, pos in chunks:
+            first = next((w for i, w in located if i >= pos), None)
+            starts.append(first.start if first else (starts[-1] if starts else 0.0))
+    else:
+        total = sum(len(c) for c, _ in chunks)
+        starts, t = [], 0.0
+        for c, _ in chunks:
+            starts.append(round(t, 3))
+            t += seconds * len(c) / total
+    starts[0] = 0.0  # show the first line as the segment opens
+    ends = starts[1:] + [seconds]
+    return [
+        {"text": c, "start": round(s, 3), "end": round(e, 3)}
+        for (c, _), s, e in zip(chunks, starts, ends, strict=True)
+    ]
+
+
+def build_assets(
+    paper: Paper,
+    script: VideoScript,
+    out_dir: Path,
+    synthesize: Synthesize,
+    link: str = "",
+    voice: str = "",
+) -> dict[str, Any]:
+    """Write audio/* and video.json under out_dir; return the manifest."""
+    segments: list[dict[str, Any]] = [
+        {
+            "kind": "hook",
+            "narration": script.hook,
+            "on_screen_text": script.hook_text,
+            "visual": "text",
+            "seconds": script.hook_seconds,
+        }
+    ]
+    segments += [
+        {"kind": "scene", **scene.model_dump(), "seconds": scene.duration_seconds}
+        for scene in script.scenes
+    ]
+    segments.append(
+        {
+            "kind": "cta",
+            "narration": script.cta,
+            "on_screen_text": script.cta,
+            "visual": "text",
+            "seconds": CTA_SECONDS,
+        }
+    )
+
+    audio_dir = out_dir / "audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    for old in audio_dir.iterdir():
+        if old.suffix in {".wav", ".mp3"}:
+            old.unlink()
+    stems = [audio_dir / f"{i:02d}" for i in range(len(segments))]
+    speeches = synthesize([s["narration"] for s in segments], stems)
+
+    for seg, speech in zip(segments, speeches, strict=True):
+        if not speech.path.exists() or speech.seconds <= 0:
+            raise AssetError(f"語音合成沒有產生 {speech.path.name}")
+        seg["audio"] = f"audio/{speech.path.name}"
+        seg["audio_seconds"] = round(speech.seconds, 2)
+        seg["planned_seconds"] = seg["seconds"]
+        # The voice sets the pace: each segment lasts as long as its narration (the script's
+        # seconds are only an estimate), never cut off and never left in silence.
+        seg["seconds"] = round(max(MIN_SEGMENT_SECONDS, speech.seconds + PAUSE_SECONDS), 2)
+        seg["subtitles"] = time_subtitles(seg["narration"], speech.seconds, speech.words)
+        if seg.get("illustration_svg"):
+            try:
+                seg["illustration_svg"] = sanitize_svg(seg["illustration_svg"])
+            except ValueError:
+                # An unusable drawing: show the scene's text instead.
+                seg["illustration_svg"] = ""
+                seg["visual"] = "text"
+
+    manifest = {
+        "paper_id": paper.id,
+        "arxiv_id": paper.arxiv_id,
+        "title": paper.title,
+        "source": paper.source,
+        "link": link,
+        "voice": voice,
+        "caption": script.caption,
+        "hashtags": script.hashtags,
+        "total_seconds": round(sum(s["seconds"] for s in segments), 2),
+        "segments": segments,
+    }
+    (out_dir / "video.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return manifest

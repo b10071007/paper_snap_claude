@@ -9,6 +9,7 @@ from app.services.video_script import (
     VideoScript,
     build_prompt,
     format_script,
+    sanitize_svg,
     validate_script,
 )
 
@@ -38,10 +39,21 @@ def _paper(session, summary=SUMMARY, **kw):
     return p
 
 
+DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><circle r="9"/></svg>'
+
+
 def _script(*durations, **scene_kw) -> VideoScript:
+    # The first two scenes are illustrations, so a script is valid unless a test breaks it.
     scenes = [
-        Scene(narration="n", duration_seconds=d, visual="text", on_screen_text="t", **scene_kw)
-        for d in durations
+        Scene(
+            narration="n",
+            duration_seconds=d,
+            visual="illustration" if i < 2 else "text",
+            illustration_svg=DRAWING if i < 2 else "",
+            on_screen_text="t",
+            **scene_kw,
+        )
+        for i, d in enumerate(durations)
     ]
     return VideoScript(
         hook="h", hook_text="h", hook_seconds=2, scenes=scenes, cta="c", caption="c", hashtags=[]
@@ -154,3 +166,36 @@ def test_script_cached_without_hook_seconds_still_loads(session, settings):
     writer = CountingWriter()
     loaded = paper_video_script(session, paper, settings, writer)
     assert loaded.hook_seconds == 2 and writer.calls == 0
+
+
+def test_validate_script_wants_illustrations_and_no_figures():
+    script = _script(6, 6, 6, 6, 6)
+    script.scenes[0].visual = "text"
+    script.scenes[1].illustration_svg = "<div>not svg</div>"
+    script.scenes[2].visual = "figure"
+    problems = validate_script(script)
+    assert any("只有 1 幕示意圖" in p for p in problems)
+    assert any("第 2 幕示意圖有問題" in p for p in problems)
+    assert any("第 3 幕是 figure" in p for p in problems)
+
+
+def test_sanitize_svg_removes_active_and_external_content():
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        "<script>alert(1)</script><foreignObject><div/></foreignObject>"
+        '<g data-step="1" onload="x()"><circle r="5" fill="url(#grad)"/></g>'
+        '<use xlink:href="https://evil.example/a.svg#x"/><use href="#ok"/>'
+        '<rect style="fill:url(https://evil.example/x)"/></svg>'
+    )
+    clean = sanitize_svg(svg)
+    for bad in ("<script", "foreignObject", "onload", "evil.example"):
+        assert bad not in clean
+    assert 'data-step="1"' in clean and 'fill="url(#grad)"' in clean and 'href="#ok"' in clean
+    assert clean.startswith("<svg") and "ns0:" not in clean
+
+
+def test_sanitize_svg_rejects_non_svg_and_entities():
+    with pytest.raises(ValueError):
+        sanitize_svg("<div/>")
+    with pytest.raises(ValueError):
+        sanitize_svg('<!DOCTYPE x [<!ENTITY a "b">]><svg/>')

@@ -7,6 +7,8 @@ fields are spoken (plain text) and which are shown (short text, LaTeX for formul
 
 import json
 import logging
+import re
+import xml.etree.ElementTree as ET
 from collections.abc import Mapping
 from typing import Any, Literal, Protocol
 
@@ -41,7 +43,18 @@ MAX_SECONDS = 60
 MIN_SCENES = 5
 MAX_SCENES = 7
 
-Visual = Literal["title", "key_number", "formula", "diagram", "bullets", "figure", "text"]
+# Scenes drawn with a schematic: at least this many, so the video isn't only text.
+MIN_ILLUSTRATIONS = 2
+MAX_ILLUSTRATIONS = 3
+
+# "figure" (the paper's own figure) stays readable in cached scripts but is not offered:
+# there are no figure images yet.
+Visual = Literal[
+    "title", "key_number", "formula", "diagram", "bullets", "illustration", "figure", "text"
+]
+
+# Colors of the video template (video/src/PaperShort.tsx), for the illustrations.
+ILLUSTRATION_PALETTE = "#38bdf8（藍）、#fbbf24（黃）、#f8fafc（白）、#94a3b8（灰）、#f87171（紅）"
 
 
 class ScriptError(Exception):
@@ -63,7 +76,8 @@ class Scene(BaseModel):
         description=(
             "畫面類型：title=論文標題卡；key_number=放大一個關鍵數字；formula=顯示公式；"
             "diagram=方法流程或架構的方塊圖；bullets=2 到 3 個短條列；"
-            "figure=使用論文原圖（在 figure_hint 說明要哪張）；text=一句大字"
+            "illustration=示意圖（在 illustration_svg 畫出概念）；text=一句大字。"
+            "不要用 figure"
         )
     )
     on_screen_text: str = Field(
@@ -75,16 +89,30 @@ class Scene(BaseModel):
     )
     formula: str = Field(
         default="",
-        description="visual 為 formula 時的 LaTeX（不含 $ 符號），只寫一條短公式；其他類型留空",
+        description=(
+            "visual 為 formula 時的 LaTeX（不含 $ 符號），只寫一條短公式、只放數學符號，"
+            "不要用 \\text 放中文（文字寫在 on_screen_text）；其他類型留空"
+        ),
     )
     diagram_steps: list[str] = Field(
         default_factory=list,
         description="visual 為 diagram 時的流程步驟，3 到 5 個、每個 8 字以內；其他類型留空",
     )
-    figure_hint: str = Field(
+    figure_hint: str = Field(default="", description="不使用，留空")
+    illustration_svg: str = Field(
         default="",
         description=(
-            "visual 為 figure 時要用論文的哪張圖、圖中重點，例如「Figure 1 架構圖」；其他留空"
+            "visual 為 illustration 時的示意圖，一段完整的 SVG 原始碼；其他類型留空。"
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">，背景透明'
+            "（影片底色是深藍色）。圖要填滿畫布，主體至少占寬度的 80%，不要只畫在中間一小塊。"
+            "扁平、簡潔的圖示風格：圓形、方塊、線條、箭頭，"
+            f"線條粗 4 以上，只用這些顏色：{ILLUSTRATION_PALETTE}，可用半透明填色。"
+            "把概念畫出來，例如神經網路的節點與連線、資料流向、前後對比、規模比較；"
+            "不要畫成文字方塊或條列。文字最多 3 個短標籤、每個 6 字以內、字級 36 以上，"
+            "不要重複 on_screen_text 的字（大字會顯示在圖的下方）。"
+            '要依序出現的元素放在 <g data-step="1">、<g data-step="2">…（最多 4 步），'
+            "順序配合旁白。不要用 <script>、<image>、<foreignObject>、外部連結、"
+            "filter 或 CSS 動畫"
         ),
     )
 
@@ -152,6 +180,8 @@ def build_prompt(title: str, summary: Mapping[str, Any], language: str, abstract
         "專有名詞第一次出現時用一句白話解釋。\n"
         "- 畫面要能單獨看懂（靜音觀眾只看得到畫面文字），但不要逐字重複旁白。\n"
         "- 每 2 到 8 秒換一幕，畫面類型要有變化；最重要的數字用 key_number 放大。\n"
+        f"- 用 {MIN_ILLUSTRATIONS} 到 {MAX_ILLUSTRATIONS} 幕 illustration 示意圖，"
+        "放在最需要「看到」才懂的地方（例如方法怎麼運作、前後差異），讓影片不只是文字。\n"
         "- 只在公式真的是關鍵想法時才用 formula，而且旁白要用白話說明它的意思。\n"
         f"- 條列（bullets）最多 3 條、每條 {MAX_BULLET_CHARS} 字以內，手機上才不會擠。\n"
         "- 每一幕的秒數要夠把旁白唸完，鉤子也一樣：中文約每秒 4 到 5 字。\n"
@@ -182,6 +212,49 @@ def _too_fast(narration: str, seconds: int) -> str:
     return ""
 
 
+SVG_NS = "http://www.w3.org/2000/svg"
+_XLINK_NS = "http://www.w3.org/1999/xlink"
+ET.register_namespace("", SVG_NS)
+ET.register_namespace("xlink", _XLINK_NS)
+_UNSAFE_TAGS = {"script", "foreignObject", "image", "iframe", "object", "embed", "style"}
+
+
+_URL = re.compile(r"url\(\s*['\"]?\s*([^)'\"\s]*)", re.IGNORECASE)
+
+
+def _external_url(value: str) -> bool:
+    """Whether a value references anything but an element of the same drawing (url(#id))."""
+    return any(not ref.startswith("#") for ref in _URL.findall(value))
+
+
+def _local(name: str) -> str:
+    return name.rsplit("}", 1)[-1]
+
+
+def sanitize_svg(svg: str) -> str:
+    """The illustration with anything active or external removed: scripts, embedded documents,
+    images, event handlers and links outside the drawing. Raises ValueError if it is not SVG."""
+    if "<!DOCTYPE" in svg or "<!ENTITY" in svg:
+        raise ValueError("SVG 不可含 DOCTYPE 或 ENTITY")
+    try:
+        root = ET.fromstring(svg.strip())
+    except ET.ParseError as e:
+        raise ValueError(f"SVG 無法解析：{e}") from e
+    if _local(root.tag) != "svg":
+        raise ValueError("最外層不是 <svg>")
+    for parent in root.iter():
+        for child in list(parent):
+            if _local(child.tag) in _UNSAFE_TAGS:
+                parent.remove(child)
+        for attr in list(parent.attrib):
+            name = _local(attr).lower()
+            value = parent.attrib[attr].strip()
+            external_href = name == "href" and not value.startswith("#")
+            if name.startswith("on") or external_href or _external_url(value):
+                del parent.attrib[attr]
+    return ET.tostring(root, encoding="unicode")
+
+
 def validate_script(script: VideoScript) -> list[str]:
     """Problems a render would trip over; empty when the script is usable as is."""
     problems = []
@@ -210,6 +283,16 @@ def validate_script(script: VideoScript) -> list[str]:
             problems.append(f"第 {i} 幕是 formula 但沒有公式")
         if scene.visual == "diagram" and not scene.diagram_steps:
             problems.append(f"第 {i} 幕是 diagram 但沒有流程步驟")
+        if scene.visual == "figure":
+            problems.append(f"第 {i} 幕是 figure，但還沒有論文原圖可放")
+        if scene.visual == "illustration":
+            try:
+                sanitize_svg(scene.illustration_svg)
+            except ValueError as e:
+                problems.append(f"第 {i} 幕示意圖有問題：{e}")
+    drawn = sum(s.visual == "illustration" for s in script.scenes)
+    if drawn < MIN_ILLUSTRATIONS:
+        problems.append(f"只有 {drawn} 幕示意圖，至少要 {MIN_ILLUSTRATIONS} 幕")
     return problems
 
 
@@ -291,6 +374,16 @@ class MockScriptWriter:
                 scene("problem", "text"),
                 scene("method", "diagram", diagram_steps=["輸入", "方法", "輸出"]),
                 scene("results", "key_number"),
+                scene(
+                    "method",
+                    "illustration",
+                    illustration_svg=(
+                        f'<svg xmlns="{SVG_NS}" viewBox="0 0 800 600">'
+                        '<g data-step="1"><circle cx="250" cy="300" r="80" fill="#38bdf8"/></g>'
+                        '<g data-step="2"><circle cx="550" cy="300" r="80" fill="#fbbf24"/></g>'
+                        "</svg>"
+                    ),
+                ),
                 scene("why_it_matters", "text"),
             ],
             cta="完整摘要看留言連結",
@@ -320,6 +413,9 @@ def format_script(script: VideoScript) -> str:
             lines.append(f"    流程：{' → '.join(s.diagram_steps)}")
         if s.figure_hint:
             lines.append(f"    原圖：{s.figure_hint}")
+        if s.illustration_svg:
+            steps = s.illustration_svg.count("data-step=")
+            lines.append(f"    示意圖：SVG {len(s.illustration_svg)} 字元、分 {steps} 步出現")
     lines += [f"[{len(script.scenes) + 1}] 結尾（{CTA_SECONDS}s）", f"    旁白：{script.cta}", ""]
     lines += [f"說明文字：{script.caption}", " ".join(f"#{t}" for t in script.hashtags)]
     return "\n".join(lines)
