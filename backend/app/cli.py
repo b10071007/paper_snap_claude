@@ -11,6 +11,9 @@ uv run python -m app.cli facebook --source classic  # next classic in list order
 uv run python -m app.cli facebook --paper 12 --repost  # post a paper again (delete the old post
                                                        # on Facebook yourself)
 uv run python -m app.cli facebook --dry-run --paper 12 --redigest  # condense the post again
+uv run python -m app.cli video-script 12          # short-video storyboard of a paper
+uv run python -m app.cli video-script 12 --json   # as JSON, for the render pipeline
+uv run python -m app.cli video-script 12 --regenerate  # write it again (one Claude call)
 The post's three sections are condensed by Claude once per paper (also on --dry-run) and kept.
 """
 
@@ -26,6 +29,7 @@ from app.jobs import (
     JobError,
     build_facebook_post,
     next_facebook_paper,
+    paper_video_script,
     refresh_citations,
     resummarize_paper,
     run_classic_job,
@@ -35,6 +39,7 @@ from app.jobs import (
 )
 from app.models import Paper
 from app.services.summarizer import SummarizerError
+from app.services.video_script import format_script, to_json, validate_script
 
 
 def main() -> int:
@@ -61,6 +66,10 @@ def main() -> int:
     p.add_argument(
         "--redigest", action="store_true", help="condense the post again (one Claude call)"
     )
+    p = sub.add_parser("video-script", help="write a paper's short-video storyboard")
+    p.add_argument("paper", type=int, help="paper id")
+    p.add_argument("--json", action="store_true", help="print JSON instead of a storyboard")
+    p.add_argument("--regenerate", action="store_true", help="write it again (one Claude call)")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -68,6 +77,8 @@ def main() -> int:
     with get_sessionmaker()() as session:
         if args.command == "resummarize":
             return _resummarize(session, args, parser)
+        if args.command == "video-script":
+            return _video_script(session, args)
         if args.command == "facebook" and args.repost and args.paper is None:
             parser.error("facebook: --repost needs --paper")
         if args.command == "facebook" and args.dry_run:
@@ -102,6 +113,26 @@ def _resummarize(session, args, parser) -> int:
             failed += 1
             print(f"#{paper_id} failed — {e}")
     return 1 if failed else 0
+
+
+def _video_script(session, args) -> int:
+    paper = session.get(Paper, args.paper)
+    if paper is None:
+        print(f"找不到論文 id={args.paper}")
+        return 1
+    try:
+        script = paper_video_script(session, paper, get_settings(), regenerate=args.regenerate)
+    except JobError as e:
+        print(e)
+        return 1
+    if args.json:
+        print(to_json(script))
+    else:
+        print(f"--- #{paper.id} {paper.arxiv_id} {paper.title} ---\n")
+        print(format_script(script))
+    for problem in validate_script(script):
+        print(f"注意：{problem}", file=sys.stderr)
+    return 0
 
 
 def _clear_digest(session, paper_id: int) -> None:

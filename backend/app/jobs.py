@@ -16,6 +16,7 @@ from app.services import arxiv_client, citations, facebook
 from app.services.arxiv_client import ArxivPaper
 from app.services.post_digest import Digester, DigestError, get_digester
 from app.services.summarizer import Summarizer, SummarizerError, get_summarizer
+from app.services.video_script import ScriptError, ScriptWriter, VideoScript, get_script_writer
 
 logger = logging.getLogger(__name__)
 
@@ -348,6 +349,29 @@ def facebook_digest(
     paper.fb_digest = digest.model_dump()
     session.commit()
     return paper.fb_digest
+
+
+def paper_video_script(
+    session: Session,
+    paper: Paper,
+    settings: Settings,
+    writer: ScriptWriter | None = None,
+    regenerate: bool = False,
+) -> VideoScript:
+    """The paper's short-video storyboard: cached on the paper, else written by Claude and kept."""
+    if paper.video_script and not regenerate:
+        # Scripts cached before hook_seconds existed had a fixed 2-second hook.
+        return VideoScript.model_validate({"hook_seconds": 2, **paper.video_script})
+    if not paper.summary:
+        raise JobError(f"#{paper.id} {paper.title}：還沒有摘要，無法寫影片腳本")
+    writer = writer or get_script_writer(settings)
+    try:
+        script = writer.write(paper.title, paper.summary, paper.abstract or "")
+    except ScriptError as e:
+        raise JobError(f"#{paper.id} {paper.title}：影片腳本產生失敗（{e}）") from e
+    paper.video_script = script.model_dump()
+    session.commit()
+    return script
 
 
 def build_facebook_post(
