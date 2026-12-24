@@ -103,7 +103,9 @@ def test_writer_failure_keeps_nothing(session, settings):
 def test_validate_script_flags_length_and_missing_visual_data():
     assert validate_script(_script(6, 6, 6, 6, 6)) == []
     assert "總長" in validate_script(_script(3))[0]
-    assert "總長" in validate_script(_script(*[8] * 10))[0]
+    assert any("總長" in p for p in validate_script(_script(8, 8, 8, 8, 8, 8, 8)))
+    assert any("8 幕" in p for p in validate_script(_script(*[4] * 8)))
+    assert any("4 幕" in p for p in validate_script(_script(6, 6, 6, 6)))
     problems = validate_script(
         VideoScript(
             hook="h",

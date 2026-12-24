@@ -36,7 +36,10 @@ MAX_CHARS_PER_SECOND = 5.0
 # A bullet on a phone screen gets cramped past this many characters.
 MAX_BULLET_CHARS = 10
 CTA_SECONDS = 3
-MAX_SECONDS = 75
+MAX_SECONDS = 60
+# Scenes between the hook and the call to action; more would not fit in MAX_SECONDS.
+MIN_SCENES = 5
+MAX_SCENES = 7
 
 Visual = Literal["title", "key_number", "formula", "diagram", "bullets", "figure", "text"]
 
@@ -101,8 +104,9 @@ class VideoScript(BaseModel):
     hook_text: str = Field(description="開場鉤子畫面上的大字，12 字以內")
     scenes: list[Scene] = Field(
         description=(
-            "鉤子之後的分鏡，5 到 9 幕，依序是：問題 → 方法的關鍵想法 → 最重要的結果 → "
-            "為什麼重要。每 2 到 8 秒換一幕"
+            f"鉤子之後的分鏡，{MIN_SCENES} 到 {MAX_SCENES} 幕，"
+            "依序是：問題 → 方法的關鍵想法 → 最重要的結果 → 為什麼重要。每 2 到 8 秒換一幕，"
+            f"連同鉤子與結尾總長不超過 {MAX_SECONDS} 秒"
         )
     )
     cta: str = Field(
@@ -184,8 +188,8 @@ def validate_script(script: VideoScript) -> list[str]:
     total = script.total_seconds
     if not MIN_SECONDS <= total <= MAX_SECONDS:
         problems.append(f"總長 {total} 秒，不在 {MIN_SECONDS} 到 {MAX_SECONDS} 秒之間")
-    if not script.scenes:
-        problems.append("沒有任何分鏡")
+    if not MIN_SCENES <= len(script.scenes) <= MAX_SCENES:
+        problems.append(f"{len(script.scenes)} 幕，不在 {MIN_SCENES} 到 {MAX_SCENES} 幕之間")
     pace = _too_fast(script.hook, script.hook_seconds)
     if pace:
         problems.append(f"鉤子旁白{pace}")
