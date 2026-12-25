@@ -1,7 +1,10 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   AbsoluteFill,
+  continueRender,
+  delayRender,
   Html5Audio,
   interpolate,
   Series,
@@ -144,6 +147,46 @@ const SegmentView: React.FC<{ seg: Segment; manifest: Manifest }> = ({ seg, mani
   );
 };
 
+/**
+ * Keeps its content on one line and shrinks it, never enlarges it, to the width it is given:
+ * for formulas and big numbers, which must not run off the frame or break mid-phrase.
+ * Measured once the fonts have loaded, before the frame is captured.
+ */
+const CONTENT_WIDTH = 1080 - PAD_LEFT - PAD_RIGHT;
+
+const FitWidth: React.FC<{
+  children: React.ReactNode;
+  width?: number;
+  style?: React.CSSProperties;
+}> = ({ children, width = CONTENT_WIDTH, style }) => {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [handle] = useState(() => delayRender("Fitting text to the frame"));
+  useLayoutEffect(() => {
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (cancelled) return;
+      // The parent may not have laid out a width yet (clientWidth 0): trust the given width.
+      const box = outer.current?.clientWidth ?? 0;
+      const avail = box > 0 ? Math.min(width, box) : width;
+      const need = inner.current?.scrollWidth ?? 0;
+      setZoom(need > avail && need > 0 ? avail / need : 1);
+      continueRender(handle);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [handle, width]);
+  return (
+    <div ref={outer} style={{ width, maxWidth: "100%", textAlign: "center", ...style }}>
+      <div ref={inner} style={{ display: "inline-block", whiteSpace: "nowrap", zoom }}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
 /** 0→1 spring that starts `delay` frames into the segment. */
 const usePop = (delay = 0) => {
   const frame = useCurrentFrame();
@@ -207,18 +250,24 @@ const Visual: React.FC<{ seg: Segment; manifest: Manifest }> = ({ seg, manifest 
         <div style={{ textAlign: "center" }}>
           {after === undefined ? (
             <Pop>
-              <div style={{ fontSize: 170, fontWeight: 900, color: COLORS.number }}>{before}</div>
+              <FitWidth>
+                <div style={{ fontSize: 170, fontWeight: 900, color: COLORS.number }}>{before}</div>
+              </FitWidth>
             </Pop>
           ) : (
             <>
               <Pop>
-                <div style={{ fontSize: 120, fontWeight: 900, color: COLORS.muted }}>
-                  <s>{before}</s>
-                </div>
+                <FitWidth>
+                  <div style={{ fontSize: 120, fontWeight: 900, color: COLORS.muted }}>
+                    <s>{before}</s>
+                  </div>
+                </FitWidth>
               </Pop>
               <Pop delay={Math.round(frames * 0.35)}>
                 <div style={{ fontSize: 90, color: COLORS.muted }}>↓</div>
-                <div style={{ fontSize: 190, fontWeight: 900, color: COLORS.number }}>{after}</div>
+                <FitWidth>
+                  <div style={{ fontSize: 190, fontWeight: 900, color: COLORS.number }}>{after}</div>
+                </FitWidth>
               </Pop>
             </>
           )}
@@ -241,15 +290,19 @@ const Visual: React.FC<{ seg: Segment; manifest: Manifest }> = ({ seg, manifest 
                 background: COLORS.card,
                 fontSize: 120,
                 color: COLORS.number,
-                textAlign: "center",
               }}
-              dangerouslySetInnerHTML={{
-                __html: katex.renderToString(seg.formula ?? "", {
-                  displayMode: true,
-                  throwOnError: false,
-                }),
-              }}
-            />
+            >
+              <FitWidth width={CONTENT_WIDTH - 60}>
+                <div
+                  dangerouslySetInnerHTML={{
+                    __html: katex.renderToString(seg.formula ?? "", {
+                      displayMode: true,
+                      throwOnError: false,
+                    }),
+                  }}
+                />
+              </FitWidth>
+            </div>
           </Pop>
         </>
       );

@@ -1,4 +1,6 @@
 import json
+from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,6 +13,7 @@ from app.services.video_assets import (
     AssetError,
     Speech,
     Word,
+    azure_synthesizer,
     build_assets,
     edge_synthesizer,
     subtitle_chunks,
@@ -183,3 +186,85 @@ def test_edge_synthesizer_asks_the_service_once_per_text(tmp_path, monkeypatch):
     assert calls == ["你好", "再見"]
     assert again[0].seconds == first[0].seconds == 1.0
     assert again[0].words == [Word("你好", 0.1, 0.3)] and (out / "02.mp3").exists()
+
+
+def test_azure_synthesizer_needs_key_and_region():
+    with pytest.raises(AssetError, match="AZURE_SPEECH_KEY"):
+        azure_synthesizer("", "eastasia")
+    with pytest.raises(AssetError, match="AZURE_SPEECH_REGION"):
+        azure_synthesizer("k", "")
+    with pytest.raises(AssetError, match="未知的語音"):
+        azure_synthesizer("k", "eastasia", "xiaoxiao")
+
+
+def _fake_azure(monkeypatch, reason="done"):
+    """A stand-in for the Speech SDK's synthesizer; returns the SSML it was asked to speak."""
+    import azure.cognitiveservices.speech as speechsdk
+
+    asked = []
+
+    class Event:
+        def __init__(self):
+            self.handlers = []
+
+        def connect(self, fn):
+            self.handlers.append(fn)
+
+    class FakeSynthesizer:
+        def __init__(self, speech_config, audio_config):
+            self.synthesis_word_boundary = Event()
+
+        def speak_ssml_async(self, ssml):
+            asked.append(ssml)
+            word = speechsdk.SpeechSynthesisBoundaryType.Word
+            punct = speechsdk.SpeechSynthesisBoundaryType.Punctuation
+            for fn in self.synthesis_word_boundary.handlers:
+                fn(
+                    SimpleNamespace(
+                        boundary_type=word,
+                        audio_offset=1_000_000,
+                        duration=timedelta(seconds=0.2),
+                        text="你好",
+                    )
+                )
+                fn(
+                    SimpleNamespace(
+                        boundary_type=punct,
+                        audio_offset=3_000_000,
+                        duration=timedelta(0),
+                        text="，",
+                    )
+                )
+            done = speechsdk.ResultReason.SynthesizingAudioCompleted
+            result = SimpleNamespace(
+                reason=done if reason == "done" else speechsdk.ResultReason.Canceled,
+                audio_data=b"\0" * 6000,
+                audio_duration=timedelta(seconds=1),
+                cancellation_details=SimpleNamespace(error_details="401 Unauthorized"),
+            )
+            return SimpleNamespace(get=lambda: result)
+
+    monkeypatch.setattr(speechsdk, "SpeechSynthesizer", FakeSynthesizer)
+    return asked
+
+
+def test_azure_synthesizer_speaks_ssml_with_word_timings(tmp_path, monkeypatch):
+    asked = _fake_azure(monkeypatch)
+    synth = azure_synthesizer("k", "eastasia", "yunjhe", 15, cache_dir=tmp_path / "cache")
+    out = tmp_path / "out"
+    out.mkdir()
+    first = synth(["你好 <AI> & 我"], [out / "00"])
+    again = synth(["你好 <AI> & 我"], [out / "01"])
+    assert len(asked) == 1  # cached after the first time
+    assert 'name="zh-TW-YunJheNeural"' in asked[0] and 'rate="+15%"' in asked[0]
+    assert "你好 &lt;AI&gt; &amp; 我" in asked[0]
+    assert first[0].seconds == again[0].seconds == 1.0
+    assert again[0].words == [Word("你好", 0.1, 0.3)]  # punctuation boundaries left out
+    assert (out / "01.mp3").read_bytes() == b"\0" * 6000
+
+
+def test_azure_synthesizer_reports_a_cancelled_synthesis(tmp_path, monkeypatch):
+    _fake_azure(monkeypatch, reason="cancelled")
+    synth = azure_synthesizer("bad", "eastasia")
+    with pytest.raises(AssetError, match="401 Unauthorized"):
+        synth(["你好"], [tmp_path / "00"])

@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+import azure.cognitiveservices.speech as speechsdk
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -58,6 +59,11 @@ def no_network(monkeypatch):
         raise AssertionError("tests must not call edge-tts: pass a fake synthesizer")
 
     monkeypatch.setattr(video_assets.edge_tts, "Communicate", no_edge_tts)
+
+    def no_azure_speech(*args, **kwargs):
+        raise AssertionError("tests must not call Azure Speech: pass a fake synthesizer")
+
+    monkeypatch.setattr(speechsdk, "SpeechSynthesizer", no_azure_speech)
 
     def no_facebook(*args, **kwargs):
         raise AssertionError("tests must stub facebook.publish explicitly")

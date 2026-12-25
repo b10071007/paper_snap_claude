@@ -42,7 +42,13 @@ from app.jobs import (
 )
 from app.models import Paper
 from app.services.summarizer import SummarizerError
-from app.services.video_assets import TAIWAN_VOICES, AssetError, build_assets, edge_synthesizer
+from app.services.video_assets import (
+    TAIWAN_VOICES,
+    AssetError,
+    azure_synthesizer,
+    build_assets,
+    edge_synthesizer,
+)
 from app.services.video_script import format_script, to_json, validate_script
 
 # The Remotion project's public folder (repo root / video / public).
@@ -84,6 +90,7 @@ def main() -> int:
     p.add_argument("--out", type=Path, default=VIDEO_PUBLIC, help=f"default: {VIDEO_PUBLIC}")
     p.add_argument("--voice", choices=list(TAIWAN_VOICES), help="default: VIDEO_VOICE")
     p.add_argument("--rate", type=int, help="percent faster (+) or slower (-); default: VIDEO_RATE")
+    p.add_argument("--tts", choices=["edge", "azure"], help="speech engine; default: VIDEO_TTS")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -141,11 +148,22 @@ def _video_assets(session, args) -> int:
         script = paper_video_script(session, paper, settings)
         voice = args.voice or settings.video_voice
         rate = settings.video_rate if args.rate is None else args.rate
+        if (args.tts or settings.video_tts) == "azure":
+            key = settings.azure_speech_key
+            synthesize = azure_synthesizer(
+                key.get_secret_value() if key else "",
+                settings.azure_speech_region or "",
+                voice,
+                rate,
+                cache_dir=TTS_CACHE,
+            )
+        else:
+            synthesize = edge_synthesizer(voice, rate, cache_dir=TTS_CACHE)
         manifest = build_assets(
             paper,
             script,
             args.out,
-            edge_synthesizer(voice, rate, cache_dir=TTS_CACHE),
+            synthesize,
             link=paper_link(paper, settings),
             voice=TAIWAN_VOICES[voice],
         )

@@ -17,7 +17,7 @@ backend/                     Python 3.12, uv 管理
   app/services/facebook.py      粉專發文（Graph API，或 webhook 例如 Make）、摘要 Markdown/LaTeX 轉純文字貼文
   app/services/post_digest.py   用 Claude 把原文摘要與摘要濃縮成貼文的「論文摘要／問題／方法／結論」四段（快取在 papers.fb_digest）
   app/services/video_script.py  用 Claude 寫短影片分鏡腳本（VideoScript，快取在 papers.video_script）與檢查（長度、語速、條列字數）
-  app/services/video_assets.py  腳本 → 旁白音檔（edge-tts 台灣語音，免費、非官方）＋ 依字詞時間對齊的字幕 ＋ video/public/video.json
+  app/services/video_assets.py  腳本 → 旁白音檔（台灣語音：edge-tts 免費、非官方會被限流，或 Azure Speech 需金鑰，`VIDEO_TTS`）＋ 依字詞時間對齊的字幕 ＋ video/public/video.json
   app/services/summarizer.py    ClaudeSummarizer（messages.parse + PDF document block）、MockSummarizer
   app/models.py              Paper、ClassicPaper、JobRun
   app/schemas.py             Pydantic 模型；PaperSummary 同時是 LLM 的 structured output schema
