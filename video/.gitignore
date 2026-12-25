@@ -1,0 +1,6 @@
+node_modules/
+out/
+# Written by `python -m app.cli video-assets` for each paper
+public/audio/
+public/video.json
+.tts-cache/

@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     # summary by Claude once per paper and kept in papers.fb_digest. SUMMARIZER=mock skips Claude.
     facebook_digest_model: str = "claude-opus-5-5"
     facebook_digest_effort: Effort = "low"
+    # Short-video storyboards (`python -m app.cli video-script`), written by Claude once per
+    # paper and kept in papers.video_script. SUMMARIZER=mock skips Claude.
+    video_script_model: str = "claude-opus-5-5"
+    video_script_effort: Effort = "medium"
+    # Narration voice (`python -m app.cli video-assets`), Taiwan voices of edge-tts:
+    # yunjhe (male), hsiaochen or hsiaoyu (female); rate in percent faster (+) / slower (-).
+    video_voice: Literal["yunjhe", "hsiaochen", "hsiaoyu"] = "yunjhe"
+    video_rate: int = 15
     # Public site URL, e.g. https://papers.example.com: posts link to its paper page.
     # Unset: posts link to the paper on arXiv.
     site_url: str | None = None

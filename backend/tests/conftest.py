@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.config import Settings
 from app.db import init_db
-from app.services import arxiv_client, citations, facebook
+from app.services import arxiv_client, citations, facebook, video_assets
 from app.services.arxiv_client import ArxivPaper
 from app.services.summarizer import MockSummarizer
 
@@ -53,6 +53,11 @@ def no_network(monkeypatch):
     monkeypatch.setattr(arxiv_client, "get_by_id", lambda arxiv_id: None)
     monkeypatch.setattr(arxiv_client, "download_pdf", lambda url, max_bytes: b"%PDF-1.4 fake")
     monkeypatch.setattr(citations, "fetch_citations", lambda ids, api_key=None: {})
+
+    def no_edge_tts(*args, **kwargs):
+        raise AssertionError("tests must not call edge-tts: pass a fake synthesizer")
+
+    monkeypatch.setattr(video_assets.edge_tts, "Communicate", no_edge_tts)
 
     def no_facebook(*args, **kwargs):
         raise AssertionError("tests must stub facebook.publish explicitly")

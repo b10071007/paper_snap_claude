@@ -11,12 +11,17 @@ uv run python -m app.cli facebook --source classic  # next classic in list order
 uv run python -m app.cli facebook --paper 12 --repost  # post a paper again (delete the old post
                                                        # on Facebook yourself)
 uv run python -m app.cli facebook --dry-run --paper 12 --redigest  # condense the post again
+uv run python -m app.cli video-script 12          # short-video storyboard of a paper
+uv run python -m app.cli video-script 12 --json   # as JSON, for the render pipeline
+uv run python -m app.cli video-script 12 --regenerate  # write it again (one Claude call)
+uv run python -m app.cli video-assets 12  # narration audio (edge-tts) + video.json for video/
 The post's three sections are condensed by Claude once per paper (also on --dry-run) and kept.
 """
 
 import argparse
 import logging
 import sys
+from pathlib import Path
 
 from sqlalchemy import select
 
@@ -26,6 +31,8 @@ from app.jobs import (
     JobError,
     build_facebook_post,
     next_facebook_paper,
+    paper_link,
+    paper_video_script,
     refresh_citations,
     resummarize_paper,
     run_classic_job,
@@ -35,6 +42,13 @@ from app.jobs import (
 )
 from app.models import Paper
 from app.services.summarizer import SummarizerError
+from app.services.video_assets import TAIWAN_VOICES, AssetError, build_assets, edge_synthesizer
+from app.services.video_script import format_script, to_json, validate_script
+
+# The Remotion project's public folder (repo root / video / public).
+VIDEO_PUBLIC = Path(__file__).resolve().parents[2] / "video" / "public"
+# Narration already synthesized, by voice, rate and text (see edge_synthesizer).
+TTS_CACHE = VIDEO_PUBLIC.parent / ".tts-cache"
 
 
 def main() -> int:
@@ -61,6 +75,15 @@ def main() -> int:
     p.add_argument(
         "--redigest", action="store_true", help="condense the post again (one Claude call)"
     )
+    p = sub.add_parser("video-script", help="write a paper's short-video storyboard")
+    p.add_argument("paper", type=int, help="paper id")
+    p.add_argument("--json", action="store_true", help="print JSON instead of a storyboard")
+    p.add_argument("--regenerate", action="store_true", help="write it again (one Claude call)")
+    p = sub.add_parser("video-assets", help="narration audio and video.json for the renderer")
+    p.add_argument("paper", type=int, help="paper id (writes its video script first if needed)")
+    p.add_argument("--out", type=Path, default=VIDEO_PUBLIC, help=f"default: {VIDEO_PUBLIC}")
+    p.add_argument("--voice", choices=list(TAIWAN_VOICES), help="default: VIDEO_VOICE")
+    p.add_argument("--rate", type=int, help="percent faster (+) or slower (-); default: VIDEO_RATE")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -68,6 +91,10 @@ def main() -> int:
     with get_sessionmaker()() as session:
         if args.command == "resummarize":
             return _resummarize(session, args, parser)
+        if args.command == "video-script":
+            return _video_script(session, args)
+        if args.command == "video-assets":
+            return _video_assets(session, args)
         if args.command == "facebook" and args.repost and args.paper is None:
             parser.error("facebook: --repost needs --paper")
         if args.command == "facebook" and args.dry_run:
@@ -102,6 +129,57 @@ def _resummarize(session, args, parser) -> int:
             failed += 1
             print(f"#{paper_id} failed — {e}")
     return 1 if failed else 0
+
+
+def _video_assets(session, args) -> int:
+    paper = session.get(Paper, args.paper)
+    if paper is None:
+        print(f"找不到論文 id={args.paper}")
+        return 1
+    settings = get_settings()
+    try:
+        script = paper_video_script(session, paper, settings)
+        voice = args.voice or settings.video_voice
+        rate = settings.video_rate if args.rate is None else args.rate
+        manifest = build_assets(
+            paper,
+            script,
+            args.out,
+            edge_synthesizer(voice, rate, cache_dir=TTS_CACHE),
+            link=paper_link(paper, settings),
+            voice=TAIWAN_VOICES[voice],
+        )
+    except (JobError, AssetError) as e:
+        print(e)
+        return 1
+    print(f"#{paper.id}：{len(manifest['segments'])} 段、約 {manifest['total_seconds']} 秒")
+    for seg in manifest["segments"]:
+        print(
+            f"  {seg['audio']} {seg['visual']:<12} 旁白 {seg['audio_seconds']}s"
+            f" → 本段 {seg['seconds']}s（腳本預估 {seg['planned_seconds']}s）"
+        )
+    print(f"已寫入 {args.out / 'video.json'}")
+    return 0
+
+
+def _video_script(session, args) -> int:
+    paper = session.get(Paper, args.paper)
+    if paper is None:
+        print(f"找不到論文 id={args.paper}")
+        return 1
+    try:
+        script = paper_video_script(session, paper, get_settings(), regenerate=args.regenerate)
+    except JobError as e:
+        print(e)
+        return 1
+    if args.json:
+        print(to_json(script))
+    else:
+        print(f"--- #{paper.id} {paper.arxiv_id} {paper.title} ---\n")
+        print(format_script(script))
+    for problem in validate_script(script):
+        print(f"注意：{problem}", file=sys.stderr)
+    return 0
 
 
 def _clear_digest(session, paper_id: int) -> None:

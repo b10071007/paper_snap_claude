@@ -48,6 +48,9 @@ class Paper(Base):
     # The post's three sections condensed by Claude (app.services.post_digest.PostDigest),
     # kept so a dry run, a failed post or a repost does not pay for it again.
     fb_digest: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    # Short-video storyboard written by Claude (app.services.video_script.VideoScript),
+    # kept so rendering again does not pay for it again.
+    video_script: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
 
 class ClassicPaper(Base):
