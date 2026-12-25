@@ -30,6 +30,7 @@ export interface Segment {
   planned_seconds: number;
   audio: string;
   audio_seconds: number;
+  audio_start: number; // seconds of the clip skipped (the voice's leading silence)
   subtitles: Subtitle[];
 }
 

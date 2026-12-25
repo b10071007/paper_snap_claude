@@ -5,6 +5,7 @@ import pytest
 from app.models import Paper
 from app.services import video_assets
 from app.services.video_assets import (
+    LEAD_SECONDS,
     MIN_SEGMENT_SECONDS,
     PAUSE_SECONDS,
     AssetError,
@@ -57,6 +58,7 @@ def test_build_assets_writes_audio_and_timed_manifest(tmp_path):
     ] + ["keep.txt"]
     for seg in segs:
         # The narration sets each segment's length, with a floor for very short ones.
+        assert seg["audio_start"] == 0
         assert (
             seg["seconds"]
             == max(MIN_SEGMENT_SECONDS, round(seg["audio_seconds"] + PAUSE_SECONDS, 2))
@@ -67,6 +69,32 @@ def test_build_assets_writes_audio_and_timed_manifest(tmp_path):
     assert manifest["link"] == "https://x" and manifest["total_seconds"] == round(
         sum(s["seconds"] for s in segs), 2
     )
+
+
+def test_build_assets_cuts_the_voices_silence_at_both_ends(tmp_path):
+    paper = Paper(id=2, arxiv_id="1207.0580", title="Dropout", source="classic")
+    script = MockScriptWriter().write("Dropout", SUMMARY)
+
+    def synthesize(texts, stems):
+        speeches = []
+        for text, stem in zip(texts, stems, strict=True):
+            path = stem.with_suffix(".mp3")
+            path.write_bytes(b"mp3")
+            # 0.2 s of silence, the narration spoken at 0.3 s a character, then 0.9 s.
+            end = 0.2 + 0.3 * len(text)
+            speeches.append(Speech(path, end + 0.9, [Word(text, 0.2, end)]))
+        return speeches
+
+    manifest = build_assets(paper, script, tmp_path, synthesize)
+
+    for seg in manifest["segments"]:
+        spoken = 0.3 * len(seg["narration"])
+        assert seg["audio_start"] == pytest.approx(0.2 - LEAD_SECONDS)
+        assert seg["seconds"] == pytest.approx(
+            max(MIN_SEGMENT_SECONDS, spoken + LEAD_SECONDS + PAUSE_SECONDS), abs=0.01
+        )
+        assert seg["subtitles"][0]["start"] == 0
+        assert seg["subtitles"][-1]["end"] == seg["seconds"]
 
 
 def test_subtitle_chunks_merge_short_pieces_but_not_across_sentences():

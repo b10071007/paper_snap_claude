@@ -121,7 +121,10 @@ const SegmentView: React.FC<{ seg: Segment; manifest: Manifest }> = ({ seg, mani
   const fadeIn = interpolate(frame, [0, 8], [0, 1], { extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ opacity: fadeIn }}>
-      <Html5Audio src={staticFile(seg.audio)} />
+      <Html5Audio
+        src={staticFile(seg.audio)}
+        trimBefore={Math.floor((seg.audio_start ?? 0) * FPS)}
+      />
       <div
         style={{
           position: "absolute",

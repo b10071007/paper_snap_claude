@@ -32,8 +32,11 @@ TAIWAN_VOICES = {
     "hsiaoyu": "zh-TW-HsiaoYuNeural",  # 曉雨，女聲
 }
 DEFAULT_VOICE = "yunjhe"
-# Silence after each segment's narration before the next one starts.
-PAUSE_SECONDS = 0.35
+# Silence after each segment's last spoken word before the next one starts. The voice's
+# own silence at either end of a clip is cut (see spoken_span).
+PAUSE_SECONDS = 0.15
+# Kept before the first word, so its onset is not clipped.
+LEAD_SECONDS = 0.05
 # A segment stays up at least this long, even when its narration is shorter.
 MIN_SEGMENT_SECONDS = 2.5
 # edge-tts always answers audio-24khz-48kbitrate-mono-mp3: constant bit rate, so the
@@ -72,6 +75,16 @@ class Speech:
 
 # (texts, paths without suffix) -> one audio file and its timing per text
 Synthesize = Callable[[list[str], list[Path]], list[Speech]]
+
+
+def spoken_span(speech: Speech) -> tuple[float, float]:
+    """(start, end) seconds of the speech within its clip, without the silence the voice
+    leaves before the first word and after the last; the whole clip without word timings."""
+    if not speech.words:
+        return 0.0, speech.seconds
+    start = max(0.0, speech.words[0].start - LEAD_SECONDS)
+    end = min(speech.seconds, max(speech.words[-1].end, start))
+    return start, end
 
 
 def edge_synthesizer(
@@ -249,9 +262,13 @@ def build_assets(
         seg["audio_seconds"] = round(speech.seconds, 2)
         seg["planned_seconds"] = seg["seconds"]
         # The voice sets the pace: each segment lasts as long as its narration (the script's
-        # seconds are only an estimate), never cut off and never left in silence.
-        seg["seconds"] = round(max(MIN_SEGMENT_SECONDS, speech.seconds + PAUSE_SECONDS), 2)
-        seg["subtitles"] = time_subtitles(seg["narration"], speech.seconds, speech.words)
+        # seconds are only an estimate), never cut off and never left in silence. The clip
+        # plays from audio_start, past the voice's leading silence.
+        start, end = spoken_span(speech)
+        seg["audio_start"] = round(start, 3)
+        seg["seconds"] = round(max(MIN_SEGMENT_SECONDS, end - start + PAUSE_SECONDS), 2)
+        words = [Word(w.text, w.start - start, w.end - start) for w in speech.words]
+        seg["subtitles"] = time_subtitles(seg["narration"], seg["seconds"], words)
         if seg.get("illustration_svg"):
             try:
                 seg["illustration_svg"] = sanitize_svg(seg["illustration_svg"])
