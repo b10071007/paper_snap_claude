@@ -5,9 +5,11 @@ spoken part (hook, scenes, call to action), each with its audio file, its length
 (stretched when the narration takes longer than the script planned) and its subtitles, timed
 by the voice's word boundaries.
 
-Text-to-speech uses edge-tts: Microsoft's neural voices through Edge's read-aloud service.
-Free and without an API key, but unofficial: it may stop working. The same voices are on
-Azure Speech, which can replace edge_synthesizer without changing the voice.
+Text-to-speech, the same Microsoft neural voices either way:
+- edge-tts (edge_synthesizer): through Edge's read-aloud service. Free and without a key, but
+  unofficial: it rate-limits, sometimes for hours, and may stop working.
+- Azure Speech (azure_synthesizer): the official service; needs a Speech resource's key and
+  region, with a free monthly allowance.
 """
 
 import asyncio
@@ -15,10 +17,12 @@ import hashlib
 import json
 import re
 import shutil
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 import edge_tts
 
@@ -87,24 +91,70 @@ def spoken_span(speech: Speech) -> tuple[float, float]:
     return start, end
 
 
-def edge_synthesizer(
-    voice: str = DEFAULT_VOICE, rate: int = 0, cache_dir: Path | None = None
+def _cached_synthesizer(
+    engine: str,
+    cache_key: Callable[[str], str],
+    speak: Callable[[str, Path], Speech],
+    cache_dir: Path | None,
+    gap_seconds: float = 0.0,
 ) -> Synthesize:
-    """Text-to-speech with a Taiwan voice of edge-tts. rate: percent faster (+) or slower (-).
+    """A Synthesize from speak(text, path), which writes one MP3 and returns its timing.
 
-    With cache_dir, each (voice, rate, text) is asked of the service once and reused after.
+    With cache_dir, each text (as cache_key names it) is spoken once and reused after: a run
+    that failed halfway asks only for what is still missing. gap_seconds spaces real requests.
     """
-    if voice not in TAIWAN_VOICES:
-        raise AssetError(f"未知的語音 {voice}，可用：{'、'.join(TAIWAN_VOICES)}")
-    name = TAIWAN_VOICES[voice]
 
     def cached(text: str) -> tuple[Path, Path] | None:
         if cache_dir is None:
             return None
-        key = hashlib.sha256(f"{name}|{rate}|{text}".encode()).hexdigest()[:20]
+        key = hashlib.sha256(cache_key(text).encode()).hexdigest()[:20]
         return cache_dir / f"{key}.mp3", cache_dir / f"{key}.json"
 
-    async def speak(text: str, path: Path) -> Speech:
+    def synthesize(texts: list[str], paths: list[Path]) -> list[Speech]:
+        speeches = []
+        requested = False
+        for text, stem in zip(texts, paths, strict=True):
+            path = stem.with_suffix(".mp3")
+            hit = cached(text)
+            if hit and hit[0].exists() and hit[1].exists():
+                shutil.copyfile(hit[0], path)
+                meta = json.loads(hit[1].read_text(encoding="utf-8"))
+                words = [Word(**w) for w in meta["words"]]
+                speeches.append(Speech(path, meta["seconds"], words))
+                continue
+            if requested and gap_seconds:
+                time.sleep(gap_seconds)
+            requested = True
+            try:
+                speech = speak(text, path)
+            except AssetError:
+                raise
+            except Exception as e:  # the engines raise their own and their transports' errors
+                raise AssetError(f"{engine} 語音合成失敗：{e}") from e
+            if hit:
+                hit[0].parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, hit[0])
+                meta = {"seconds": speech.seconds, "words": [vars(w) for w in speech.words]}
+                hit[1].write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+            speeches.append(speech)
+        return speeches
+
+    return synthesize
+
+
+def _voice_name(voice: str) -> str:
+    if voice not in TAIWAN_VOICES:
+        raise AssetError(f"未知的語音 {voice}，可用：{'、'.join(TAIWAN_VOICES)}")
+    return TAIWAN_VOICES[voice]
+
+
+def edge_synthesizer(
+    voice: str = DEFAULT_VOICE, rate: int = 0, cache_dir: Path | None = None
+) -> Synthesize:
+    """Text-to-speech with a Taiwan voice of edge-tts. rate: percent faster (+) or slower (-)."""
+    name = _voice_name(voice)
+
+    async def speak_once(text: str, path: Path) -> Speech:
         communicate = edge_tts.Communicate(text, name, rate=f"{rate:+d}%", boundary="WordBoundary")
         audio = bytearray()
         words = []
@@ -122,44 +172,73 @@ def edge_synthesizer(
         # The service sometimes drops a connection before any audio; a moment later it answers.
         for attempt, delay in enumerate(RETRY_DELAYS):
             try:
-                return await speak(text, path)
+                return await speak_once(text, path)
             except Exception:
                 if attempt == len(RETRY_DELAYS) - 1:
                     raise
                 await asyncio.sleep(delay)
         raise AssertionError("unreachable")
 
-    async def speak_all(texts: list[str], paths: list[Path]) -> list[Speech]:
-        speeches = []
-        requested = False
-        for text, stem in zip(texts, paths, strict=True):
-            path = stem.with_suffix(".mp3")
-            hit = cached(text)
-            if hit and hit[0].exists() and hit[1].exists():
-                shutil.copyfile(hit[0], path)
-                meta = json.loads(hit[1].read_text(encoding="utf-8"))
-                words = [Word(**w) for w in meta["words"]]
-                speeches.append(Speech(path, meta["seconds"], words))
-                continue
-            if requested:
-                await asyncio.sleep(REQUEST_GAP_SECONDS)
-            requested = True
-            speech = await speak_retrying(text, path)
-            if hit:
-                hit[0].parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(path, hit[0])
-                meta = {"seconds": speech.seconds, "words": [vars(w) for w in speech.words]}
-                hit[1].write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-            speeches.append(speech)
-        return speeches
+    return _cached_synthesizer(
+        "edge-tts",
+        lambda text: f"{name}|{rate}|{text}",
+        lambda text, path: asyncio.run(speak_retrying(text, path)),
+        cache_dir,
+        REQUEST_GAP_SECONDS,
+    )
 
-    def synthesize(texts: list[str], paths: list[Path]) -> list[Speech]:
-        try:
-            return asyncio.run(speak_all(texts, paths))
-        except Exception as e:  # edge-tts raises its own, aiohttp's and websocket errors
-            raise AssetError(f"edge-tts 語音合成失敗：{e}") from e
 
-    return synthesize
+def azure_synthesizer(
+    key: str,
+    region: str,
+    voice: str = DEFAULT_VOICE,
+    rate: int = 0,
+    cache_dir: Path | None = None,
+) -> Synthesize:
+    """Text-to-speech with a Taiwan voice of Azure Speech. rate: percent faster (+) or slower (-).
+
+    key and region are those of an Azure Speech resource (Keys and Endpoint in the portal).
+    """
+    if not key or not region:
+        raise AssetError(
+            "Azure Speech 需要 AZURE_SPEECH_KEY 與 AZURE_SPEECH_REGION（見 .env.example）"
+        )
+    name = _voice_name(voice)
+    import azure.cognitiveservices.speech as speechsdk  # only needed for this engine
+
+    config = speechsdk.SpeechConfig(subscription=key, region=region)
+    # The same format as edge-tts, so both engines' clips sound and cache alike.
+    config.set_speech_synthesis_output_format(
+        speechsdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3
+    )
+
+    def speak(text: str, path: Path) -> Speech:
+        synthesizer = speechsdk.SpeechSynthesizer(speech_config=config, audio_config=None)
+        words: list[Word] = []
+
+        def on_boundary(evt: Any) -> None:
+            if evt.boundary_type == speechsdk.SpeechSynthesisBoundaryType.Word:
+                start = evt.audio_offset / _TICKS_PER_SECOND
+                end = start + evt.duration.total_seconds()
+                words.append(Word(evt.text, round(start, 3), round(end, 3)))
+
+        synthesizer.synthesis_word_boundary.connect(on_boundary)
+        ssml = (
+            '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="zh-TW">'
+            f'<voice name="{name}"><prosody rate="{rate:+d}%">{xml_escape(text)}</prosody>'
+            "</voice></speak>"
+        )
+        result = synthesizer.speak_ssml_async(ssml).get()
+        if result.reason != speechsdk.ResultReason.SynthesizingAudioCompleted:
+            details = result.cancellation_details
+            reason = getattr(details, "error_details", "") or getattr(details, "reason", "")
+            raise AssetError(f"Azure Speech 語音合成失敗：{reason or result.reason}")
+        path.write_bytes(result.audio_data)
+        return Speech(path, result.audio_duration.total_seconds(), words)
+
+    return _cached_synthesizer(
+        "Azure Speech", lambda text: f"azure|{name}|{rate}|{text}", speak, cache_dir
+    )
 
 
 def subtitle_chunks(text: str) -> list[tuple[str, int]]:
