@@ -3,7 +3,6 @@
 import logging
 import re
 from collections.abc import Mapping
-from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -46,10 +45,11 @@ def publish(
 def publish_via_webhook(url: str, message: str, link: str | None = None) -> str:
     """Hand the post to a webhook (e.g. Make) that publishes it; return the post id it reports.
 
-    The webhook should reply with JSON {"id": "<post id>"} ({"post_id": ...} also works). If it
-    replies 2xx without an id (e.g. Make's default "Accepted" when the scenario has no Webhook
-    response module, or is turned off and only queues the call), the reply is logged and the post
-    is recorded with a placeholder id. No retries, for the same reason as publish().
+    The webhook should reply with JSON {"id": "<post id>"} ({"post_id": ...} also works). A 2xx
+    reply without an id (e.g. Make's default "Accepted" when the scenario has no Webhook response
+    module, is turned off and only queues the call, or its Facebook step failed) is an error: the
+    paper stays unposted, so check the page before posting it again, since the post may still have
+    gone out. No retries, for the same reason as publish().
     """
     payload = {"message": message, "link": link or ""}
     try:
@@ -71,7 +71,10 @@ def publish_via_webhook(url: str, message: str, link: str | None = None) -> str:
         resp.headers.get("content-type", "-"),
         resp.text[:500],
     )
-    return f"webhook:{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+    raise FacebookError(
+        f"Webhook 回應沒有貼文 id（HTTP {resp.status_code}: {resp.text[:200]}），"
+        "請到粉專確認是否已發出、再查 Make 的執行紀錄"
+    )
 
 
 # ---------- formatting ----------
