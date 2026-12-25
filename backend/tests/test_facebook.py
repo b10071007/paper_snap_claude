@@ -278,6 +278,20 @@ def test_webhook_takes_precedence(session, fb_settings, monkeypatch):
     assert calls == [("https://hook.example/abc", "https://arxiv.org/abs/a")]
 
 
+def test_webhook_reply_without_post_id_leaves_paper_unposted(session, fb_settings, monkeypatch):
+    paper = _paper(session, "a")
+    settings = fb_settings.model_copy(
+        update={"facebook_webhook_url": SecretStr("https://hook.example/abc")}
+    )
+    monkeypatch.setattr(
+        httpx, "post", lambda url, json, timeout: httpx.Response(200, text="Accepted")
+    )
+    monkeypatch.setattr(facebook, "publish_via_webhook", real_publish_via_webhook)
+    run = run_facebook_job(session, settings)
+    assert run.status == "failed" and "沒有貼文 id" in run.message
+    assert paper.fb_post_id is None and paper.fb_posted_at is None
+
+
 def test_webhook_only_is_enabled(settings):
     assert not settings.facebook_enabled
     with_hook = settings.model_copy(update={"facebook_webhook_url": SecretStr("https://h")})
@@ -301,13 +315,17 @@ def test_publish_via_webhook_responses(monkeypatch, caplog):
     reply(httpx.Response(200, json={"post_id": "123_789"}))
     assert real_publish_via_webhook("https://h", "hi") == "123_789"
 
-    reply(httpx.Response(200, text="Accepted"))  # Make without a Webhook response module
-    assert real_publish_via_webhook("https://h", "hi").startswith("webhook:")
+    # No post id (Make without a Webhook response module, or its Facebook step failed): an
+    # error, so the paper is not recorded as posted.
+    reply(httpx.Response(200, text="Accepted"))
+    with pytest.raises(FacebookError, match="沒有貼文 id"):
+        real_publish_via_webhook("https://h", "hi")
     assert "Webhook 回應沒有 id" in caplog.text and "'Accepted'" in caplog.text
 
     caplog.clear()
     reply(httpx.Response(200, json={"ID": "123_456"}))  # wrong key: logged, not used
-    assert real_publish_via_webhook("https://h", "hi").startswith("webhook:")
+    with pytest.raises(FacebookError):
+        real_publish_via_webhook("https://h", "hi")
     assert '{"ID":"123_456"}' in caplog.text
 
     reply(httpx.Response(410, text="There is no scenario listening for this webhook."))
